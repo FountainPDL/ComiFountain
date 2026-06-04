@@ -4,10 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsetsController;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import com.fountainpdl.comifountain.databinding.ActivityMainBinding;
@@ -20,9 +17,7 @@ import com.fountainpdl.comifountain.ui.updates.UpdatesFragment;
 import com.fountainpdl.comifountain.ui.settings.SettingsFragment;
 
 public class MainActivity extends AppCompatActivity {
-
     private ActivityMainBinding binding;
-
     public static final String TAG_LIBRARY  = "library";
     public static final String TAG_SEARCH   = "search";
     public static final String TAG_SOURCES  = "sources";
@@ -30,34 +25,17 @@ public class MainActivity extends AppCompatActivity {
     public static final String TAG_SETTINGS = "settings";
     public static final String TAG_HISTORY  = "history";
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle saved) {
         ThemeHelper.applyTheme(this);
-        super.onCreate(savedInstanceState);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        super.onCreate(saved);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        // Content below status bar
-        ViewCompat.setOnApplyWindowInsetsListener(binding.fragmentContainer, (v, insets) -> {
-            Insets sys = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() |
-                WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(0, sys.top, 0, 0);
-            return insets;
-        });
-        // Bottom nav above nav bar
-        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
-            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(0, 0, 0, sys.bottom);
-            return insets;
-        });
-
-        setupBottomNav();
-        if (savedInstanceState == null) showFragment(TAG_LIBRARY);
+        setupNav();
+        if (saved == null) showFragment(TAG_LIBRARY);
     }
 
-    private void setupBottomNav() {
+    private void setupNav() {
         binding.bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_library)  { showFragment(TAG_LIBRARY);  return true; }
@@ -70,25 +48,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void showFragment(String tag) {
-        Fragment existing = getSupportFragmentManager().findFragmentByTag(tag);
-        Fragment f = existing != null ? existing : createFragment(tag);
+        Fragment f = getSupportFragmentManager().findFragmentByTag(tag);
+        if (f == null) f = make(tag);
         getSupportFragmentManager().beginTransaction()
             .replace(R.id.fragment_container, f, tag).commit();
-        getSupportFragmentManager().popBackStack(null,
-            FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         binding.bottomNav.setVisibility(View.VISIBLE);
-        binding.fragmentContainer.setPadding(
-            0, binding.fragmentContainer.getPaddingTop(), 0, 0);
     }
 
-    public void pushFragment(Fragment fragment, String tag) {
+    public void pushFragment(Fragment f, String tag) {
         getSupportFragmentManager().beginTransaction()
-            .replace(R.id.fragment_container, fragment, tag)
+            .replace(R.id.fragment_container, f, tag)
             .addToBackStack(tag).commit();
         binding.bottomNav.setVisibility(View.GONE);
     }
 
-    private Fragment createFragment(String tag) {
+    private Fragment make(String tag) {
         switch (tag) {
             case TAG_LIBRARY:  return new LibraryFragment();
             case TAG_SEARCH:   return new SearchFragment();
@@ -100,16 +75,14 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Back NEVER exits — just pops the stack or stays on Library. */
-    @Override
-    public void onBackPressed() {
+    @Override public void onBackPressed() {
         FragmentManager fm = getSupportFragmentManager();
         if (fm.getBackStackEntryCount() > 0) {
             fm.popBackStack();
             if (fm.getBackStackEntryCount() == 0)
                 binding.bottomNav.setVisibility(View.VISIBLE);
         }
-        // Do nothing when already at root — intentionally does not call super
+        // Never calls super — app never exits via back button
     }
 
     public void hideSystemBars() {
@@ -120,7 +93,6 @@ public class MainActivity extends AppCompatActivity {
             getWindow().getInsetsController().setSystemBarsBehavior(
                 WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         }
-        binding.fragmentContainer.setPadding(0, 0, 0, 0);
     }
 
     public void showSystemBars() {

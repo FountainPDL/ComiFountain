@@ -10,15 +10,13 @@ import java.util.*;
 import java.util.zip.*;
 
 public class LocalSource implements Source {
-
     public static final String ID = "local";
-    private final Context context;
+    private final Context ctx;
     private Uri rootUri;
 
-    public LocalSource(Context context) { this.context = context.getApplicationContext(); }
-
-    public void setRootUri(Uri uri) { this.rootUri = uri; }
-    public Uri  getRootUri()        { return rootUri; }
+    public LocalSource(Context c) { ctx = c.getApplicationContext(); }
+    public void setRootUri(Uri u) { rootUri = u; }
+    public Uri  getRootUri()      { return rootUri; }
 
     @Override public String getId()        { return ID; }
     @Override public String getName()      { return "Local"; }
@@ -26,162 +24,170 @@ public class LocalSource implements Source {
     @Override public String getBaseUrl()   { return ""; }
     @Override public int    getIconResId() { return R.drawable.ic_source_local; }
 
-    @Override
-    public List<Manga> browse(int page) throws Exception {
-        List<Manga> result = new ArrayList<>();
-        if (rootUri == null) return result;
-        DocumentFile root = DocumentFile.fromTreeUri(context, rootUri);
-        if (root == null || !root.isDirectory()) return result;
-        DocumentFile[] children = root.listFiles();
-        if (children == null) return result;
-        for (DocumentFile child : children) {
-            Manga m = child.isDirectory() ? dirToManga(child)
-                    : isCbz(child.getName()) ? cbzToManga(child) : null;
-            if (m != null) result.add(m);
+    @Override public List<Manga> browse(int page) throws Exception {
+        List<Manga> r = new ArrayList<>();
+        if (rootUri == null) return r;
+        DocumentFile root = safe(rootUri.toString());
+        if (root == null || !root.isDirectory()) return r;
+        DocumentFile[] kids = root.listFiles();
+        if (kids == null) return r;
+        for (DocumentFile k : kids) {
+            try {
+                if (k.isDirectory()) { Manga m = toManga(k); if (m != null) r.add(m); }
+                else if (cbz(k.getName())) r.add(cbzManga(k));
+            } catch (Exception e) { e.printStackTrace(); }
         }
-        return result;
+        return r;
     }
 
-    @Override
-    public List<Manga> search(String query, int page) throws Exception {
-        List<Manga> filtered = new ArrayList<>();
-        String q = query.toLowerCase();
-        for (Manga m : browse(page))
-            if (m.title != null && m.title.toLowerCase().contains(q)) filtered.add(m);
-        return filtered;
+    @Override public List<Manga> search(String q, int p) throws Exception {
+        String ql = q.toLowerCase(); List<Manga> r = new ArrayList<>();
+        for (Manga m : browse(p)) if (m.title != null && m.title.toLowerCase().contains(ql)) r.add(m);
+        return r;
     }
 
-    @Override
-    public Manga getMangaDetails(String mangaId) throws Exception {
-        DocumentFile dir = DocumentFile.fromTreeUri(context, Uri.parse(mangaId));
-        return dir != null ? dirToManga(dir) : null;
+    @Override public Manga getMangaDetails(String id) throws Exception {
+        DocumentFile f = safe(raw(id));
+        return f == null ? null : f.isDirectory() ? toManga(f) : cbzManga(f);
     }
 
-    @Override
-    public List<Chapter> getChapterList(String mangaId) throws Exception {
-        List<Chapter> chapters = new ArrayList<>();
-        DocumentFile dir = DocumentFile.fromTreeUri(context, Uri.parse(mangaId));
-        if (dir == null || !dir.isDirectory()) return chapters;
-        DocumentFile[] children = dir.listFiles();
-        if (children == null) return chapters;
-        Arrays.sort(children, (a, b) -> naturalOrder(a.getName(), b.getName()));
-        int index = 0;
-        for (DocumentFile child : children) {
-            if (!child.isDirectory() && !isCbz(child.getName())) continue;
-            float  num    = extractNum(child.getName());
-            String chapId = Chapter.buildId(ID, child.getUri().toString());
-            Chapter c     = new Chapter(chapId, mangaId, ID, child.getName(), num, child.lastModified());
-            c.index = index++;
-            chapters.add(c);
+    @Override public List<Chapter> getChapterList(String id) throws Exception {
+        DocumentFile dir = safe(raw(id));
+        if (dir == null || !dir.isDirectory()) return new ArrayList<>();
+        List<Chapter> r = new ArrayList<>();
+        DocumentFile[] kids = dir.listFiles();
+        if (kids == null) return r;
+        Arrays.sort(kids, (a,b) -> nat(a.getName(), b.getName()));
+        int idx = 0;
+        for (DocumentFile k : kids) {
+            if (!k.isDirectory() && !cbz(k.getName())) continue;
+            Chapter c = new Chapter(Chapter.buildId(ID, k.getUri().toString()),
+                id, ID, k.getName(), num(k.getName()), k.lastModified());
+            c.index = idx++;
+            r.add(c);
         }
-        return chapters;
+        return r;
     }
 
-    @Override
-    public List<Page> getPageList(String mangaId, String chapterId) throws Exception {
-        String rawUri = chapterId.startsWith(ID + ":") ? chapterId.substring(ID.length()+1) : chapterId;
-        DocumentFile target = DocumentFile.fromTreeUri(context, Uri.parse(rawUri));
-        if (target == null) return new ArrayList<>();
-        return target.isDirectory() ? pagesFromDir(target) : pagesFromCbz(target);
+    @Override public List<Page> getPageList(String mangaId, String chapId) throws Exception {
+        DocumentFile f = safe(raw(chapId));
+        if (f == null) throw new Exception("Chapter not found");
+        return f.isDirectory() ? pagesDir(f) : pagesCbz(f);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+    private DocumentFile safe(String uriStr) {
+        if (uriStr == null || uriStr.isEmpty()) return null;
+        try {
+            Uri u = Uri.parse(uriStr);
+            if ("content".equals(u.getScheme())) {
+                try { DocumentFile f = DocumentFile.fromTreeUri(ctx, u);
+                    if (f != null && f.exists()) return f; } catch (Exception ignored) {}
+                try { DocumentFile f = DocumentFile.fromSingleUri(ctx, u);
+                    if (f != null && f.exists()) return f; } catch (Exception ignored) {}
+            } else if ("file".equals(u.getScheme())) {
+                File file = new File(u.getPath());
+                if (file.exists()) return DocumentFile.fromFile(file);
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return null;
+    }
 
-    private Manga dirToManga(DocumentFile dir) {
+    private Manga toManga(DocumentFile dir) {
         if (dir == null) return null;
         String uri = dir.getUri().toString();
-        Manga m = new Manga(Manga.buildId(ID, uri), dir.getName(), null, ID, getName());
+        Manga m = new Manga(Manga.buildId(ID,uri), dir.getName(), null, ID, getName());
         m.url = uri;
-        DocumentFile[] files = dir.listFiles();
-        if (files != null) {
-            for (DocumentFile f : files) {
-                String name = f.getName() != null ? f.getName().toLowerCase() : "";
-                if (name.startsWith("cover") && isImage(name)) { m.cover = f.getUri().toString(); break; }
-            }
-            if (m.cover == null) {
-                for (DocumentFile f : files) {
-                    if (f.isDirectory()) {
-                        DocumentFile[] inner = f.listFiles();
-                        if (inner != null) {
-                            Arrays.sort(inner, (a, b) -> naturalOrder(a.getName(), b.getName()));
-                            for (DocumentFile img : inner)
-                                if (isImage(img.getName())) { m.cover = img.getUri().toString(); break; }
-                        }
-                        if (m.cover != null) break;
+        DocumentFile[] kids = dir.listFiles();
+        if (kids == null) return m;
+        for (DocumentFile f : kids) {
+            String n = f.getName() != null ? f.getName().toLowerCase() : "";
+            if (n.startsWith("cover") && img(n)) { m.cover = f.getUri().toString(); return m; }
+        }
+        Arrays.sort(kids, (a,b) -> nat(a.getName(), b.getName()));
+        for (DocumentFile f : kids) {
+            if (f.isDirectory()) {
+                DocumentFile[] inner = f.listFiles();
+                if (inner != null) {
+                    Arrays.sort(inner, (a,b) -> nat(a.getName(), b.getName()));
+                    for (DocumentFile i : inner) {
+                        if (img(i.getName())) { m.cover = i.getUri().toString(); return m; }
                     }
                 }
-            }
+            } else if (img(f.getName())) { m.cover = f.getUri().toString(); return m; }
         }
         return m;
     }
 
-    private Manga cbzToManga(DocumentFile file) {
-        String uri = file.getUri().toString();
-        String title = file.getName();
-        if (title != null && title.endsWith(".cbz")) title = title.substring(0, title.length()-4);
-        return new Manga(Manga.buildId(ID, uri), title, null, ID, getName());
+    private Manga cbzManga(DocumentFile f) {
+        String t = f.getName();
+        if (t != null && t.toLowerCase().endsWith(".cbz")) t = t.substring(0, t.length()-4);
+        return new Manga(Manga.buildId(ID, f.getUri().toString()), t, null, ID, getName());
     }
 
-    private List<Page> pagesFromDir(DocumentFile dir) {
-        List<Page> pages = new ArrayList<>();
-        DocumentFile[] files = dir.listFiles();
-        if (files == null) return pages;
-        Arrays.sort(files, (a, b) -> naturalOrder(a.getName(), b.getName()));
+    private List<Page> pagesDir(DocumentFile dir) {
+        List<Page> r = new ArrayList<>();
+        DocumentFile[] kids = dir.listFiles();
+        if (kids == null) return r;
+        Arrays.sort(kids, (a,b) -> nat(a.getName(), b.getName()));
         int idx = 0;
-        for (DocumentFile f : files)
-            if (f.isFile() && isImage(f.getName())) pages.add(new Page(idx++, null, f.getUri().toString()));
-        return pages;
+        for (DocumentFile f : kids) if (f.isFile() && img(f.getName()))
+            r.add(new Page(idx++, null, f.getUri().toString()));
+        return r;
     }
 
-    private List<Page> pagesFromCbz(DocumentFile cbz) throws Exception {
-        List<Page> pages = new ArrayList<>();
-        File cacheDir = new File(context.getCacheDir(), "cbz_" + cbz.getName().hashCode());
-        cacheDir.mkdirs();
-        try (InputStream is = context.getContentResolver().openInputStream(cbz.getUri());
+    private List<Page> pagesCbz(DocumentFile cbz) throws Exception {
+        List<Page> r = new ArrayList<>();
+        File cache = new File(ctx.getCacheDir(), "cbz_" + Math.abs(cbz.getName().hashCode()));
+        cache.mkdirs();
+        try (InputStream is = ctx.getContentResolver().openInputStream(cbz.getUri());
              ZipInputStream zis = new ZipInputStream(is)) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                if (!entry.isDirectory() && isImage(entry.getName())) {
-                    File out = new File(cacheDir, new File(entry.getName()).getName());
-                    try (FileOutputStream fos = new FileOutputStream(out)) {
-                        byte[] buf = new byte[4096]; int len;
-                        while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
+            ZipEntry e;
+            while ((e = zis.getNextEntry()) != null) {
+                if (!e.isDirectory() && img(e.getName())) {
+                    File out = new File(cache, new File(e.getName()).getName());
+                    if (!out.exists()) {
+                        try (FileOutputStream fos = new FileOutputStream(out)) {
+                            byte[] buf = new byte[8192]; int n;
+                            while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                        }
                     }
                 }
                 zis.closeEntry();
             }
         }
-        File[] extracted = cacheDir.listFiles();
-        if (extracted == null) return pages;
-        Arrays.sort(extracted, (a, b) -> naturalOrder(a.getName(), b.getName()));
+        File[] files = cache.listFiles();
+        if (files == null) return r;
+        Arrays.sort(files, (a,b) -> nat(a.getName(), b.getName()));
         int idx = 0;
-        for (File f : extracted)
-            if (isImage(f.getName())) pages.add(new Page(idx++, null, f.getAbsolutePath()));
-        return pages;
+        for (File f : files) if (img(f.getName())) r.add(new Page(idx++, null, f.getAbsolutePath()));
+        return r;
     }
 
-    private boolean isCbz(String name)  { return name != null && name.toLowerCase().endsWith(".cbz"); }
-    private boolean isImage(String name) {
-        if (name == null) return false;
-        String l = name.toLowerCase();
-        return l.endsWith(".jpg")||l.endsWith(".jpeg")||l.endsWith(".png")||l.endsWith(".webp")||l.endsWith(".gif");
+    private String raw(String id) {
+        int c = id.indexOf(':'); return c >= 0 ? id.substring(c+1) : id;
     }
-    private float extractNum(String name) {
-        if (name == null) return 0;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+\\.?\\d*)").matcher(name);
+    private boolean cbz(String n) { return n != null && n.toLowerCase().endsWith(".cbz"); }
+    private boolean img(String n) {
+        if (n == null) return false; String l = n.toLowerCase();
+        return l.endsWith(".jpg")||l.endsWith(".jpeg")||l.endsWith(".png")
+             ||l.endsWith(".webp")||l.endsWith(".gif");
+    }
+    private float num(String n) {
+        if (n == null) return 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+\\.?\\d*)").matcher(n);
         if (m.find()) try { return Float.parseFloat(m.group(1)); } catch (Exception ignored) {}
         return 0;
     }
-    private int naturalOrder(String a, String b) {
-        if (a == null) a = ""; if (b == null) b = "";
-        int i = 0, j = 0;
-        while (i < a.length() && j < b.length()) {
+    private int nat(String a, String b) {
+        if (a==null) a=""; if (b==null) b="";
+        int i=0,j=0;
+        while (i<a.length() && j<b.length()) {
             if (Character.isDigit(a.charAt(i)) && Character.isDigit(b.charAt(j))) {
-                int na = 0, nb = 0;
-                while (i < a.length() && Character.isDigit(a.charAt(i))) na = na*10+(a.charAt(i++)-'0');
-                while (j < b.length() && Character.isDigit(b.charAt(j))) nb = nb*10+(b.charAt(j++)-'0');
-                if (na != nb) return Integer.compare(na, nb);
-            } else { if (a.charAt(i) != b.charAt(j)) return a.charAt(i)-b.charAt(j); i++; j++; }
+                int na=0,nb=0;
+                while (i<a.length()&&Character.isDigit(a.charAt(i))) na=na*10+(a.charAt(i++)-'0');
+                while (j<b.length()&&Character.isDigit(b.charAt(j))) nb=nb*10+(b.charAt(j++)-'0');
+                if (na!=nb) return Integer.compare(na,nb);
+            } else { if (a.charAt(i)!=b.charAt(j)) return a.charAt(i)-b.charAt(j); i++; j++; }
         }
         return a.length()-b.length();
     }
