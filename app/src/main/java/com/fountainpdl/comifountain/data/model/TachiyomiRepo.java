@@ -23,6 +23,7 @@ public class TachiyomiRepo {
 
     public TachiyomiRepo() {}
 
+    @androidx.room.Ignore
     public TachiyomiRepo(@NonNull String url, String name) {
         this.url     = url;
         this.name    = name != null ? name : extractName(url);
