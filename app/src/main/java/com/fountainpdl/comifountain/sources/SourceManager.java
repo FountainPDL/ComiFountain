@@ -29,8 +29,11 @@ public class SourceManager {
         register(new MangaReadSource());
         register(new MangaPumaSource());
         register(new RavenScansSource());
+        register(new ComickSource());
         for (SourceCatalog.Entry e : SourceCatalog.byKind(SourceCatalog.Kind.WP_ENGINE))
             register(new WpEngineSource(e.id, e.name, e.url, e.nsfw, e.mangaPath));
+        for (SourceCatalog.Entry e : SourceCatalog.byKind(SourceCatalog.Kind.GENERIC))
+            register(new GenericHtmlSource(e));
         register(new GallerySource("gallery_nhentai_xxx", "nhentai.xxx", "https://nhentai.xxx", "g", "g"));
         register(new GallerySource("gallery_imhentai_xxx", "imhentai.xxx", "https://imhentai.xxx", "gallery", "view"));
         register(new CyrisiaNovelSource());

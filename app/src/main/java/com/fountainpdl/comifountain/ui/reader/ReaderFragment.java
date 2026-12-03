@@ -2,30 +2,47 @@ package com.fountainpdl.comifountain.ui.reader;
 
 import android.os.Bundle;
 import android.view.*;
-import android.view.GestureDetector;
 import androidx.annotation.*;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 import com.fountainpdl.comifountain.MainActivity;
+import com.fountainpdl.comifountain.data.model.Chapter;
+import com.fountainpdl.comifountain.data.model.Page;
 import com.fountainpdl.comifountain.databinding.FragmentReaderBinding;
 import com.fountainpdl.comifountain.preference.AppPreferences;
+import com.fountainpdl.comifountain.ui.common.ToastManager;
+import java.util.*;
 
+/**
+ * Reader for every mode:
+ *  ltr / rtl / vertical  -> ViewPager2 of zoomable pages (rtl lists pages in reverse, so layout direction never matters)
+ *  webtoon / vertical-gaps -> continuous RecyclerView strip
+ */
 public class ReaderFragment extends Fragment {
 
     private static final String ARG_MANGA   = "manga_id";
     private static final String ARG_CHAPTER = "chapter_id";
     private static final String ARG_SOURCE  = "source_id";
+    private static final long   AUTO_HIDE_MS = 4000;
 
     private FragmentReaderBinding binding;
     private ReaderViewModel vm;
     private PageAdapter    pagerAdapter;
     private WebtoonAdapter webtoonAdapter;
-    private boolean barsVisible = false; // start hidden
-    private boolean isWebtoon   = false;
+    private LinearLayoutManager webtoonLayout;
+
+    private boolean barsVisible = false;
+    private boolean webtoon = false, rtl = false, vertical = false;
     private String  mangaId, chapterId, forcedSource;
+    private List<Page> pages = new ArrayList<>();
+    private int pendingPage = 0;        // page to show once the (re)loaded pages arrive
+    private int currentLogical = 0;     // 0-based page number in reading order
+    private boolean updatingUi = false; // true while we move the slider/pager ourselves
+
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable autoHide = () -> { if (binding != null && barsVisible) hideBars(); };
 
@@ -45,10 +62,11 @@ public class ReaderFragment extends Fragment {
 
     @Override public void onCreate(@Nullable Bundle s) {
         super.onCreate(s);
-        if (getArguments() != null) {
-            mangaId   = getArguments().getString(ARG_MANGA);
-            chapterId = getArguments().getString(ARG_CHAPTER);
-            forcedSource = getArguments().getString(ARG_SOURCE);
+        Bundle a = getArguments();
+        if (a != null) {
+            mangaId = a.getString(ARG_MANGA);
+            chapterId = a.getString(ARG_CHAPTER);
+            forcedSource = a.getString(ARG_SOURCE);
         }
     }
 
@@ -65,214 +83,336 @@ public class ReaderFragment extends Fragment {
         AppPreferences prefs = AppPreferences.getInstance(requireContext());
 
         if (prefs.isKeepScreen())
-            requireActivity().getWindow().addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (getActivity() instanceof MainActivity)
-            ((MainActivity) getActivity()).hideSystemBars();
+            requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
 
         String mode = prefs.getReadingMode();
-        isWebtoon   = "webtoon".equals(mode) || "vertical-gaps".equals(mode);
-        int gapDp   = "vertical-gaps".equals(mode) ? 8 : 0;
+        webtoon  = "webtoon".equals(mode) || "vertical-gaps".equals(mode);
+        rtl      = "rtl".equals(mode);
+        vertical = "vertical".equals(mode);
 
-        if (isWebtoon) {
-            setupWebtoon(prefs, gapDp);
-        } else {
-            setupPager(prefs, mode);
-        }
+        if (webtoon) setupWebtoon(prefs, "vertical-gaps".equals(mode) ? 8 : 0);
+        else         setupPager(prefs);
 
         setupControls();
         observeViewModel();
 
+        // a freshly opened chapter always starts at the top; resume point is applied once pages arrive
         vm.load(mangaId, chapterId, forcedSource);
+        showBars(); // show controls briefly so the user can always find Back / Source / Settings
     }
 
-    private void setupPager(AppPreferences prefs, String mode) {
+    // ── Paged modes ───────────────────────────────────────────────────────────
+
+    private void setupPager(AppPreferences prefs) {
         binding.readerPager.setVisibility(View.VISIBLE);
         binding.webtoonRecycler.setVisibility(View.GONE);
 
         pagerAdapter = new PageAdapter();
-        pagerAdapter.setGrayscale(prefs.isGrayscale());
+        pagerAdapter.setFilters(prefs.isGrayscale(), prefs.isInvert());
+        pagerAdapter.setTapListener(this::onPageTap);
 
-        boolean vertical = "vertical".equals(mode);
-        binding.readerPager.setOrientation(vertical
-            ? ViewPager2.ORIENTATION_VERTICAL
-            : ViewPager2.ORIENTATION_HORIZONTAL);
-        if ("rtl".equals(mode))
-            binding.readerPager.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
+        binding.readerPager.setOrientation(vertical ? ViewPager2.ORIENTATION_VERTICAL : ViewPager2.ORIENTATION_HORIZONTAL);
+        binding.readerPager.setOffscreenPageLimit(2);
         binding.readerPager.setAdapter(pagerAdapter);
-        binding.readerPager.registerOnPageChangeCallback(
-            new ViewPager2.OnPageChangeCallback() {
-                @Override public void onPageSelected(int pos) {
-                    vm.updatePage(pos);
-                    updatePageIndicator(pos + 1, vm.getTotalPages());
-                }
-                @Override public void onPageScrollStateChanged(int state) {
-                    if (state == ViewPager2.SCROLL_STATE_DRAGGING && barsVisible)
-                        hideBars();
-                }
-            });
-
-        binding.pageSlider.addOnChangeListener((s, val, fromUser) -> {
-            if (fromUser) binding.readerPager.setCurrentItem((int) val, false);
+        binding.readerPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override public void onPageSelected(int position) {
+                if (pages.isEmpty()) return;
+                onLogicalPageChanged(toLogical(position));
+            }
+            @Override public void onPageScrollStateChanged(int state) {
+                if (state == ViewPager2.SCROLL_STATE_DRAGGING && barsVisible) hideBars();
+            }
         });
-
-        // Tap to toggle
-        GestureDetector gd = new GestureDetector(requireContext(),
-            new GestureDetector.SimpleOnGestureListener() {
-                @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
-                    toggleBars(); return true;
-                }
-            });
-        binding.readerPager.setOnTouchListener((v, e) -> { gd.onTouchEvent(e); return false; });
     }
+
+    /** rtl lists pages reversed: adapter position 0 is the LAST page. */
+    private int toLogical(int adapterPos) { return rtl ? pages.size() - 1 - adapterPos : adapterPos; }
+    private int toAdapter(int logical)    { return rtl ? pages.size() - 1 - logical    : logical; }
+
+    private void onPageTap(float x, float y) {
+        float lo = 0.3f, hi = 0.7f;
+        if (vertical) {
+            if (y < lo) goPrevPage(); else if (y > hi) goNextPage(); else toggleBars();
+        } else {
+            boolean left = x < lo, right = x > hi;
+            if (!left && !right) { toggleBars(); return; }
+            // in right-to-left the left edge moves forward
+            boolean forward = rtl ? left : right;
+            if (forward) goNextPage(); else goPrevPage();
+        }
+    }
+
+    private void goNextPage() {
+        if (pages.isEmpty()) return;
+        if (currentLogical >= pages.size() - 1) { openAdjacentChapter(+1); return; }
+        goToLogical(currentLogical + 1, true);
+    }
+
+    private void goPrevPage() {
+        if (pages.isEmpty()) return;
+        if (currentLogical <= 0) { openAdjacentChapter(-1); return; }
+        goToLogical(currentLogical - 1, true);
+    }
+
+    private void goToLogical(int logical, boolean smooth) {
+        if (pages.isEmpty()) return;
+        logical = Math.max(0, Math.min(pages.size() - 1, logical));
+        if (webtoon) webtoonLayout.scrollToPositionWithOffset(logical, 0);
+        else binding.readerPager.setCurrentItem(toAdapter(logical), smooth);
+    }
+
+    // ── Webtoon ───────────────────────────────────────────────────────────────
 
     private void setupWebtoon(AppPreferences prefs, int gapDp) {
         binding.readerPager.setVisibility(View.GONE);
         binding.webtoonRecycler.setVisibility(View.VISIBLE);
 
         webtoonAdapter = new WebtoonAdapter();
-        webtoonAdapter.setGrayscale(prefs.isGrayscale());
+        webtoonAdapter.setFilters(prefs.isGrayscale(), prefs.isInvert());
         webtoonAdapter.setGapDp(gapDp);
 
-        LinearLayoutManager llm = new LinearLayoutManager(requireContext());
-        binding.webtoonRecycler.setLayoutManager(llm);
+        webtoonLayout = new LinearLayoutManager(requireContext());
+        binding.webtoonRecycler.setLayoutManager(webtoonLayout);
         binding.webtoonRecycler.setAdapter(webtoonAdapter);
+        binding.webtoonRecycler.setItemViewCacheSize(4);
 
-        // Update page indicator while scrolling
         binding.webtoonRecycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
-                int pos = llm.findFirstVisibleItemPosition();
-                if (pos >= 0) {
-                    vm.updatePage(pos);
-                    updatePageIndicator(pos + 1, vm.getTotalPages());
-                }
-                // Hide controls when scrolling
+                if (pages.isEmpty()) return;
+                int pos = webtoonLayout.findFirstVisibleItemPosition();
+                int last = webtoonLayout.findLastVisibleItemPosition();
+                if (last == pages.size() - 1) pos = last; // bottom of the strip counts as the last page
+                if (pos >= 0) onLogicalPageChanged(pos);
                 if (Math.abs(dy) > 8 && barsVisible) hideBars();
             }
         });
 
-        // Tap to toggle
-        GestureDetector gd = new GestureDetector(requireContext(),
-            new GestureDetector.SimpleOnGestureListener() {
-                @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
-                    toggleBars(); return true;
-                }
-            });
+        GestureDetector gd = new GestureDetector(requireContext(), new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) { toggleBars(); return true; }
+        });
         binding.webtoonRecycler.setOnTouchListener((v, e) -> { gd.onTouchEvent(e); return false; });
+    }
+
+    // ── Shared ────────────────────────────────────────────────────────────────
+
+    private void onLogicalPageChanged(int logical) {
+        currentLogical = logical;
+        vm.updatePage(logical);
+        updatePageIndicator(logical + 1, pages.size());
+        if (!updatingUi) {
+            updatingUi = true;
+            binding.pageSlider.setValue(Math.min(logical, Math.max(1, pages.size() - 1)));
+            updatingUi = false;
+        }
     }
 
     private void setupControls() {
         binding.readerBackBtn.setOnClickListener(v -> requireActivity().onBackPressed());
         binding.readerChapterPill.setOnClickListener(v -> openChapterSheet());
+        binding.readerSourceBtn.setOnClickListener(v -> showSourcePicker());
         binding.readerSettingsBtn.setOnClickListener(v -> {
             ReaderSettingsSheet sheet = ReaderSettingsSheet.newInstance();
-            // reading mode / filters are applied at setup time, so rebuild this screen when something changes
+            // mode and filters are applied at setup time, so rebuild this screen when something changes
             sheet.setCb(() -> {
                 if (!isAdded()) return;
                 getParentFragmentManager().beginTransaction().detach(this).attach(this).commit();
             });
             sheet.show(getChildFragmentManager(), "reader_settings");
         });
+        binding.readerPrevChapter.setOnClickListener(v -> openAdjacentChapter(-1));
+        binding.readerNextChapter.setOnClickListener(v -> openAdjacentChapter(+1));
         binding.pageSlider.addOnChangeListener((s, val, fromUser) -> {
-            if (!fromUser) return;
-            if (isWebtoon) {
-                binding.webtoonRecycler.scrollToPosition((int) val);
-            } else {
-                binding.readerPager.setCurrentItem((int) val, false);
-            }
+            if (!fromUser || updatingUi) return;
+            updatingUi = true;
+            goToLogical((int) val, false);
+            updatingUi = false;
+            restartAutoHide();
         });
     }
 
     private void observeViewModel() {
-        vm.pages.observe(getViewLifecycleOwner(), pages -> {
-            if (pages == null || pages.isEmpty()) return;
+        vm.pages.observe(getViewLifecycleOwner(), list -> {
+            if (list == null || list.isEmpty()) return;
+            pages = new ArrayList<>(list);
             int total = pages.size();
+            binding.pageSlider.setValue(0);      // must be inside the new range before it changes
             binding.pageSlider.setValueFrom(0);
             binding.pageSlider.setValueTo(Math.max(1, total - 1));
-            binding.pageSlider.setValue(0);
-            updatePageIndicator(1, total);
 
-            if (isWebtoon) {
+            if (webtoon) {
                 webtoonAdapter.setPages(pages);
             } else {
-                pagerAdapter.setPages(pages);
+                List<Page> shown = new ArrayList<>(pages);
+                if (rtl) Collections.reverse(shown);
+                pagerAdapter.setPages(shown);
             }
+            int start = Math.max(0, Math.min(total - 1, pendingPage));
+            pendingPage = 0;
+            binding.getRoot().post(() -> {
+                if (binding == null) return;
+                updatingUi = true;
+                goToLogical(start, false);
+                binding.pageSlider.setValue(Math.min(start, Math.max(1, total - 1)));
+                updatingUi = false;
+                currentLogical = start;
+                updatePageIndicator(start + 1, total);
+            });
         });
 
         vm.chapter.observe(getViewLifecycleOwner(), c -> {
             if (c != null) binding.readerChapterTitle.setText(c.displayName());
         });
         vm.usedSource.observe(getViewLifecycleOwner(), name -> {
-            if (name == null) return;
-            binding.readerChapterSubtitle.setText("via " + name);
-            if (forcedSource == null || !name.equalsIgnoreCase(forcedSource))
-                com.fountainpdl.comifountain.ui.common.ToastManager.show(requireContext(), "Source: " + name);
+            if (name != null) binding.readerChapterSubtitle.setText("Source: " + name);
         });
-
         vm.loading.observe(getViewLifecycleOwner(), loading ->
-            binding.readerProgress.setVisibility(
-                Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
-
+            binding.readerProgress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
         vm.error.observe(getViewLifecycleOwner(), err -> {
-            if (err != null && !err.isEmpty())
-                com.fountainpdl.comifountain.ui.common.ToastManager
-                    .showLong(requireContext(), err);
+            if (err == null || err.isEmpty()) return;
+            ToastManager.showLong(requireContext(), err);
+            showBars();                 // keep the controls reachable so the user can pick another source
         });
     }
 
-    private void updatePageIndicator(int current, int total) {
-        binding.pageIndicator.setText(current + " / " + total);
-    }
-
-    private void toggleBars() {
-        if (barsVisible) hideBars(); else showBars();
-    }
-
-    private void hideBars() {
-        barsVisible = false;
-        handler.removeCallbacks(autoHide);
-        binding.readerTopBar.animate().alpha(0).setDuration(180)
-            .withEndAction(() -> binding.readerTopBar.setVisibility(View.GONE)).start();
-        binding.readerBottomBar.animate().alpha(0).setDuration(180)
-            .withEndAction(() -> binding.readerBottomBar.setVisibility(View.GONE)).start();
-    }
+    // ── Chapters ──────────────────────────────────────────────────────────────
 
     private void openChapterSheet() {
-        java.util.List<com.fountainpdl.comifountain.data.model.Chapter> list = vm.chapterList.getValue();
+        List<Chapter> list = vm.chapterList.getValue();
         if (list == null || list.isEmpty()) return;
-        int cur = 0;
-        for (int i = 0; i < list.size(); i++) if (list.get(i).id.equals(vm.getChapterId())) { cur = i; break; }
+        int cur = indexOfCurrent(list);
         ChapterListSheet sheet = ChapterListSheet.newInstance();
-        sheet.setData(list, cur, (c, i) -> switchChapter(c));
+        sheet.setData(list, Math.max(0, cur), (c, i) -> switchChapter(c, 0));
         sheet.show(getChildFragmentManager(), "chapters");
     }
 
-    private void switchChapter(com.fountainpdl.comifountain.data.model.Chapter c) {
+    private int indexOfCurrent(List<Chapter> list) {
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id.equals(vm.getChapterId())) return i;
+        return -1;
+    }
+
+    /** direction +1 = next (newer) chapter. The list is newest-first. */
+    private void openAdjacentChapter(int direction) {
+        List<Chapter> list = vm.chapterList.getValue();
+        if (list == null) return;
+        int i = indexOfCurrent(list);
+        if (i < 0) return;
+        int target = i - direction;
+        if (target < 0 || target >= list.size()) {
+            ToastManager.show(requireContext(), direction > 0 ? "This is the latest chapter" : "This is the first chapter");
+            return;
+        }
+        switchChapter(list.get(target), 0);
+    }
+
+    private void switchChapter(Chapter c, int startPage) {
         chapterId = c.id;
-        if (isWebtoon) webtoonAdapter.setPages(new java.util.ArrayList<>());
-        else pagerAdapter.setPages(new java.util.ArrayList<>());
+        pendingPage = startPage;
+        pages = new ArrayList<>();
+        if (webtoon) webtoonAdapter.setPages(new ArrayList<>()); else pagerAdapter.setPages(new ArrayList<>());
         binding.readerChapterTitle.setText(c.displayName());
+        // keep the user's source choice only when they picked one explicitly
         vm.load(mangaId, c.id, forcedSource);
+        showBars();
+    }
+
+    // ── Source switching ("servers") ──────────────────────────────────────────
+
+    private void showSourcePicker() {
+        vm.loadSourceOptions(mangaId, options -> {
+            if (!isAdded()) return;
+            if (options.isEmpty()) {
+                ToastManager.show(requireContext(), "Only one source for this title");
+                return;
+            }
+            String usedId = vm.usedSourceId.getValue();
+            // "Auto" first, then every source carrying the title; sources without this chapter are greyed out
+            List<ReaderViewModel.SourceOption> rows = new ArrayList<>(options);
+            android.widget.ArrayAdapter<ReaderViewModel.SourceOption> ad =
+                new android.widget.ArrayAdapter<ReaderViewModel.SourceOption>(requireContext(),
+                    android.R.layout.simple_list_item_1, rows) {
+                    @NonNull @Override public View getView(int pos, View cv, @NonNull ViewGroup parent) {
+                        android.widget.TextView tv = (android.widget.TextView) super.getView(pos, cv, parent);
+                        ReaderViewModel.SourceOption o = getItem(pos);
+                        StringBuilder sb = new StringBuilder();
+                        if (o.sourceId.equals(usedId)) sb.append("▶ ");
+                        sb.append(o.name);
+                        if (!o.lang.isEmpty()) sb.append("  [").append(o.lang).append("]");
+                        if (!o.availableForChapter) sb.append("  — not available for this chapter");
+                        else if (o.failed) sb.append("  — was unavailable recently");
+                        tv.setText(sb);
+                        tv.setAlpha(o.availableForChapter ? 1f : 0.45f);
+                        return tv;
+                    }
+                    @Override public boolean isEnabled(int pos) { return getItem(pos).availableForChapter; }
+                    @Override public boolean areAllItemsEnabled() { return false; }
+                };
+            new AlertDialog.Builder(requireContext())
+                .setTitle("Read this chapter from…")
+                .setAdapter(ad, (d, which) -> {
+                    ReaderViewModel.SourceOption o = rows.get(which);
+                    forcedSource = o.sourceId;
+                    pendingPage = currentLogical;        // stay on the same page after switching
+                    pages = new ArrayList<>();
+                    vm.load(mangaId, chapterId, forcedSource);
+                })
+                .setNeutralButton("Auto", (d, w) -> {
+                    forcedSource = null;
+                    pendingPage = currentLogical;
+                    vm.load(mangaId, chapterId, null);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+    }
+
+    // ── Bars ──────────────────────────────────────────────────────────────────
+
+    private void updatePageIndicator(int current, int total) {
+        if (binding != null) binding.pageIndicator.setText(current + " / " + total);
+    }
+
+    private void toggleBars() { if (barsVisible) hideBars(); else showBars(); }
+
+    private void restartAutoHide() {
+        handler.removeCallbacks(autoHide);
+        handler.postDelayed(autoHide, AUTO_HIDE_MS);
     }
 
     private void showBars() {
+        if (binding == null) return;
         barsVisible = true;
-        handler.removeCallbacks(autoHide);
-        handler.postDelayed(autoHide, 4000);
+        restartAutoHide();
+        binding.readerTopBar.animate().cancel();
+        binding.readerBottomBar.animate().cancel();
         binding.readerTopBar.setVisibility(View.VISIBLE);
         binding.readerTopBar.animate().alpha(1).setDuration(180).start();
         binding.readerBottomBar.setVisibility(View.VISIBLE);
         binding.readerBottomBar.animate().alpha(1).setDuration(180).start();
     }
 
+    private void hideBars() {
+        if (binding == null) return;
+        barsVisible = false;
+        handler.removeCallbacks(autoHide);
+        binding.readerTopBar.animate().cancel();
+        binding.readerBottomBar.animate().cancel();
+        binding.readerTopBar.animate().alpha(0).setDuration(180)
+            .withEndAction(() -> { if (binding != null && !barsVisible) binding.readerTopBar.setVisibility(View.GONE); }).start();
+        binding.readerBottomBar.animate().alpha(0).setDuration(180)
+            .withEndAction(() -> { if (binding != null && !barsVisible) binding.readerBottomBar.setVisibility(View.GONE); }).start();
+    }
+
     @Override
     public void onPause() {
         super.onPause();
-        if (getActivity() instanceof MainActivity)
-            ((MainActivity) getActivity()).showSystemBars();
-        requireActivity().getWindow().clearFlags(
-            android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).showSystemBars();
+        requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
     }
 
     @Override public void onDestroyView() { handler.removeCallbacks(autoHide); super.onDestroyView(); binding = null; }

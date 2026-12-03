@@ -15,7 +15,8 @@ public class HttpClient {
                     HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
                     logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
                     instance = new OkHttpClient.Builder()
-                        .connectTimeout(30, TimeUnit.SECONDS)
+                        .callTimeout(40, TimeUnit.SECONDS)
+                        .connectTimeout(15, TimeUnit.SECONDS)
                         .readTimeout(30, TimeUnit.SECONDS)
                         .writeTimeout(30, TimeUnit.SECONDS)
                         .addInterceptor(chain -> {

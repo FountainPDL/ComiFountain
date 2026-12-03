@@ -40,8 +40,10 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         h.bookmark.setVisibility(c.bookmarked ? View.VISIBLE : View.GONE);
         h.downloaded.setVisibility(c.isDownloaded() ? View.VISIBLE : View.GONE);
         Integer n = sourceCounts.get(c.id);
-        h.sources.setVisibility(n != null && n > 1 ? View.VISIBLE : View.GONE);
-        if (n != null) h.sources.setText(n + " sources · hold to choose");
+        // always offer the per-episode source picker (like choosing a server)
+        h.sources.setVisibility(View.VISIBLE);
+        h.sources.setText((n == null ? 1 : n) + ((n == null || n == 1) ? " source ▾" : " sources ▾"));
+        h.sources.setOnClickListener(v -> listener.onPickSource(c));
         h.itemView.setOnClickListener(v -> listener.onRead(c));
         h.itemView.setOnLongClickListener(v -> { listener.onPickSource(c); return true; });
         h.downloadBtn.setOnClickListener(v -> listener.onDownload(c));

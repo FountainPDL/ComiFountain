@@ -23,11 +23,11 @@ import java.util.*;
 public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
 
     private List<Page> pages = new ArrayList<>();
-    private boolean grayscale = false;
+    private boolean grayscale = false, invert = false;
     private int gapDp = 0;
 
     public void setPages(List<Page> p)   { this.pages = p != null ? p : new ArrayList<>(); notifyDataSetChanged(); }
-    public void setGrayscale(boolean g)  { this.grayscale = g; notifyDataSetChanged(); }
+    public void setFilters(boolean gray, boolean inv) { grayscale = gray; invert = inv; notifyDataSetChanged(); }
     public void setGapDp(int dp)         { this.gapDp = dp; }
 
     @NonNull @Override
@@ -48,10 +48,7 @@ public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
         lp.bottomMargin = (int)(gapDp * h.itemView.getContext().getResources().getDisplayMetrics().density);
         h.itemView.setLayoutParams(lp);
 
-        if (grayscale) {
-            ColorMatrix cm = new ColorMatrix(); cm.setSaturation(0);
-            h.image.setColorFilter(new ColorMatrixColorFilter(cm));
-        } else { h.image.clearColorFilter(); }
+        ReaderFilters.apply(h.image, grayscale, invert);
 
         String url = page.getLoadPath();
         if (url == null) { h.progress.setVisibility(View.GONE); return; }
