@@ -24,7 +24,8 @@
 
         <TextView android:id="@+id/chapter_sources"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="11sp" android:alpha="0.55" android:visibility="gone"/>
+            android:textSize="12sp" android:textColor="?attr/colorPrimary" android:paddingVertical="4dp"
+            android:clickable="true" android:focusable="true"/>
 
         <TextView android:id="@+id/chapter_date"
             android:layout_width="match_parent" android:layout_height="wrap_content"

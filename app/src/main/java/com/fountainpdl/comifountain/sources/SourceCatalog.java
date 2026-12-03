@@ -14,6 +14,8 @@ public final class SourceCatalog {
         NATIVE,
         /** Registered through the generic WordPress (Madara / MangaThemesia) engine. */
         WP_ENGINE,
+        /** Generic HTML engine (GenericHtmlSource): heuristic parsing driven by a search URL template. Experimental. */
+        GENERIC,
         /** Needs its own parser/API client first (not a plain WordPress theme). */
         PENDING,
         /** Not a manga/manhwa reader source (video, gallery/booru, light novel). Not planned. */
@@ -25,6 +27,9 @@ public final class SourceCatalog {
         public final Kind kind;
         public final boolean nsfw;
         public final String note;
+        /** GENERIC only: URL templates ({q} = query, {page} = page number) and one-chapter-per-title mode. */
+        public String searchUrl, browseUrl;
+        public boolean singleChapter;
         Entry(String id, String name, String url, Kind kind, boolean nsfw, String mangaPath, String note, String type) {
             this.id = id; this.name = name; this.url = url; this.kind = kind;
             this.nsfw = nsfw; this.mangaPath = mangaPath; this.note = note; this.type = type;
@@ -44,6 +49,11 @@ public final class SourceCatalog {
     }
     private static void nativeSrc(String id, String name, String url, String note, String type, boolean nsfw) {
         ALL.add(new Entry(id, name, url, Kind.NATIVE, nsfw, null, note, type));
+    }
+    private static void generic(String name, String url, String type, boolean nsfw, String search, String browse, boolean single, String note) {
+        Entry e = new Entry("gen_" + name.toLowerCase().replaceAll("[^a-z0-9]+", ""), name, url, Kind.GENERIC, nsfw, null, note, type);
+        e.searchUrl = search; e.browseUrl = browse; e.singleChapter = single;
+        ALL.add(e);
     }
     private static void excluded(String name, String url, String note) {
         ALL.add(new Entry("", name, url, Kind.EXCLUDED, false, null, note, ContentType.MANGA));
@@ -81,47 +91,47 @@ public final class SourceCatalog {
         wp("wp_nightscan",     "NightScan",      "https://www.nightscan.net",    true,  null);
 
         // Need dedicated parsers/API clients (not plain WordPress themes)
-        pending("Comick",       "https://comick.live",           "JSON API (rate limited)");
-        pending("QiManga",      "https://qimanga.com",           "JSON API");
-        pending("WEBTOON",      "https://www.webtoons.com",      "Own HTML + mobile API");
-        pending("MangaK",       "https://mangak.io",             "JSON API");
-        pending("MangaKatana",  "https://mangakatana.com",       "Own HTML");
-        pending("MangaPill",    "https://mangapill.com",         "Own HTML");
-        pending("MangaFreak",   "https://ww3.mangafreak.me",     "Own HTML");
-        pending("MangaBuddy",   "https://mangabuddy.com",        "Own HTML");
-        pending("MangaTown",    "https://m.mangatown.com",       "Own HTML");
-        pending("MangaBerri",   "https://mangaberri.com",        "Own HTML");
-        pending("MangaDot",     "https://mangadot.net",          "Own HTML/API");
-        pending("MangaBall",    "https://mangaball.com",         "Own API");
-        pending("Atsumaru",     "https://atsu.moe",              "Own API + CDN");
-        pending("Toonkotsu",    "https://toonkotsu.com",         "Own HTML");
-        pending("Tapas",        "https://tapas.io",              "Own HTML");
-        pending("ReadComicsOnline", "https://readcomicsonline.ru", "Western comics, own HTML");
-        pending("MangaFire",    "https://mangafire.to",          "Own HTML + token-protected pages");
-        pending("ManhwaFan",    "https://www.manhwafan.com",     "Own HTML");
-        pending("ManhwaZone",   "https://manhwazone.com",        "Own HTML");
-        pending("Mgeko",        "https://www.mgeko.cc",          "Own HTML");
+        nativeSrc("comick", "Comick", "https://comick.live", "JSON API", ContentType.MANGA, false);
+        generic("QiManga", "https://qimanga.com", ContentType.MANGA, false, "/search?keyword={q}", "/manga?page={page}", false, "Generic HTML engine (experimental)");
+        generic("WEBTOON", "https://www.webtoons.com", ContentType.MANGA, false, "/en/search?keyword={q}", null, false, "Generic HTML engine (experimental)");
+        generic("MangaK", "https://mangak.io", ContentType.MANGA, false, "/search?q={q}", "/manga?page={page}", false, "Generic HTML engine (experimental)");
+        generic("MangaKatana", "https://mangakatana.com", ContentType.MANGA, false, "/?search={q}&search_by=book_name", "/manga/page/{page}", false, "Generic HTML engine (experimental)");
+        generic("MangaPill", "https://mangapill.com", ContentType.MANGA, false, "/search?q={q}", null, false, "Generic HTML engine (experimental)");
+        generic("MangaFreak", "https://ww3.mangafreak.me", ContentType.MANGA, false, "/Search/{q}", "/Genre/All/{page}", false, "Generic HTML engine (experimental)");
+        generic("MangaBuddy", "https://mangabuddy.com", ContentType.MANGA, false, "/search?q={q}", "/popular?page={page}", false, "Generic HTML engine (experimental)");
+        generic("MangaTown", "https://m.mangatown.com", ContentType.MANGA, false, "/search?name={q}", "/directory/{page}.htm", false, "Generic HTML engine (experimental)");
+        generic("MangaBerri", "https://mangaberri.com", ContentType.MANGA, false, "/?s={q}", "/page/{page}/", false, "Generic HTML engine (experimental)");
+        generic("MangaDot", "https://mangadot.net", ContentType.MANGA, false, "/search?q={q}", null, false, "Generic HTML engine (experimental)");
+        generic("MangaBall", "https://mangaball.com", ContentType.MANGA, false, "/search?q={q}", null, false, "Generic HTML engine (experimental)");
+        generic("Atsumaru", "https://atsu.moe", ContentType.MANGA, false, "/search?q={q}", null, false, "Generic HTML engine (experimental)");
+        generic("Toonkotsu", "https://toonkotsu.com", ContentType.MANGA, false, "/?s={q}", "/page/{page}/", false, "Generic HTML engine (experimental)");
+        generic("Tapas", "https://tapas.io", ContentType.MANGA, false, "/search?t=COMICS&q={q}", null, false, "Generic HTML engine (experimental)");
+        generic("ReadComicsOnline", "https://readcomicsonline.ru", ContentType.MANGA, false, "/search?query={q}", "/comic-updates?page={page}", false, "Generic HTML engine (experimental)");
+        generic("MangaFire", "https://mangafire.to", ContentType.MANGA, false, "/filter?keyword={q}", "/filter?page={page}", false, "Generic HTML engine (experimental)");
+        generic("ManhwaFan", "https://www.manhwafan.com", ContentType.MANGA, false, "/?s={q}", "/page/{page}/", false, "Generic HTML engine (experimental)");
+        generic("ManhwaZone", "https://manhwazone.com", ContentType.MANGA, false, "/?s={q}", "/page/{page}/", false, "Generic HTML engine (experimental)");
+        generic("Mgeko", "https://www.mgeko.cc", ContentType.MANGA, false, "/search/?search={q}", "/jumbo/manga/?page={page}", false, "Generic HTML engine (experimental)");
 
         // Adult galleries: own Library page, only visible with "Show 18+ content"
         nativeSrc("gallery_nhentai_xxx",  "nhentai.xxx",  "https://nhentai.xxx",  "Gallery layout parser", ContentType.GALLERY, true);
         nativeSrc("gallery_imhentai_xxx", "imhentai.xxx", "https://imhentai.xxx", "Gallery layout parser", ContentType.GALLERY, true);
-        pending("9hentai.so",   "https://9hentai.so",   "Own JSON API", ContentType.GALLERY, true);
-        pending("Doujins.com",  "https://doujins.com",  "Own HTML", ContentType.GALLERY, true);
-        pending("E-Hentai",     "https://e-hentai.org", "Own HTML + image servers", ContentType.GALLERY, true);
-        pending("HentaiDB",     "https://hentaidb.xyz", "Own HTML", ContentType.GALLERY, true);
-        pending("AllPornComic", "https://allporncomic.com", "Madara variant (path /comic)", ContentType.GALLERY, true);
-        pending("Hentai Cosplay", "https://hentai-cosplay-xxx.com", "Photo galleries", ContentType.GALLERY, true);
-        pending("Pawchive",     "https://pawchive.pw",  "Own API", ContentType.GALLERY, true);
-        pending("SFM Compile",  "https://sfmcompile.club", "Own HTML", ContentType.GALLERY, true);
-        pending("Rule34 World", "https://rule34.world", "Own API/CDN", ContentType.GALLERY, true);
-        pending("Rule34 Tube",  "https://rule34.tube",  "Own HTML", ContentType.GALLERY, true);
+        generic("9hentai.so", "https://9hentai.so", ContentType.GALLERY, true, "/search?text={q}", null, true, "Generic HTML engine (experimental)");
+        generic("Doujins.com", "https://doujins.com", ContentType.GALLERY, true, "/searches?words={q}", null, true, "Generic HTML engine (experimental)");
+        generic("E-Hentai", "https://e-hentai.org", ContentType.GALLERY, true, "/?f_search={q}", null, true, "Generic HTML engine (experimental)");
+        generic("HentaiDB", "https://hentaidb.xyz", ContentType.GALLERY, true, "/?s={q}", "/page/{page}/", true, "Generic HTML engine (experimental)");
+        wp("wp_allporncomic", "AllPornComic", "https://allporncomic.com", true, "porncomic");
+        generic("Hentai Cosplay", "https://hentai-cosplay-xxx.com", ContentType.GALLERY, true, "/?search={q}", "/page/{page}/", true, "Generic HTML engine (experimental)");
+        generic("Pawchive", "https://pawchive.pw", ContentType.GALLERY, true, "/search?q={q}", null, true, "Generic HTML engine (experimental)");
+        generic("SFM Compile", "https://sfmcompile.club", ContentType.GALLERY, true, "/?s={q}", "/page/{page}/", true, "Generic HTML engine (experimental)");
+        generic("Rule34 World", "https://rule34.world", ContentType.GALLERY, true, "/search?q={q}", null, true, "Generic HTML engine (experimental)");
+        generic("Rule34 Tube", "https://rule34.tube", ContentType.GALLERY, true, "/search/{q}/", null, true, "Generic HTML engine (experimental)");
 
         // Novels: own Library page and text reader
         nativeSrc("novel_cyrisia",   "Cyrisia",                "https://cyrisia.com",              "Catalog JSON + text chapters", ContentType.NOVEL, false);
         nativeSrc("novel_witchcult", "Witch Cult Translations", "https://witchculttranslation.com", "Re:Zero arcs", ContentType.NOVEL, false);
-        pending("Baka-Tsuki",       "https://www.baka-tsuki.org", "MediaWiki parser", ContentType.NOVEL, false);
-        pending("NovelPing",        "https://novelping.com",      "Own HTML", ContentType.NOVEL, false);
-        pending("RoliaScans Novels", "https://roliascan.com",     "Own HTML", ContentType.NOVEL, false);
+        generic("Baka-Tsuki", "https://www.baka-tsuki.org", ContentType.NOVEL, false, "/index.php?search={q}", null, false, "Generic HTML engine (experimental)");
+        generic("NovelPing", "https://novelping.com", ContentType.NOVEL, false, "/?s={q}", "/page/{page}/", false, "Generic HTML engine (experimental)");
+        generic("RoliaScans Novels", "https://roliascan.com", ContentType.NOVEL, false, "/?s={q}", null, false, "Generic HTML engine (experimental)");
 
         // Video: needs a video player, a different app surface
         excluded("AnimePahe, AnimeFlixer, Anikoto, AnimeParadise, Gogoanime, AnimeStream", "-", "Anime streaming (needs a video player)");

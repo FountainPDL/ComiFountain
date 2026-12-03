@@ -32,6 +32,22 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setupNav();
+        // The bottom bar is visible exactly when no detail/reader page is stacked on top.
+        // (popBackStack() is asynchronous, so the count must be read from this listener, never right after the call.)
+        getSupportFragmentManager().addOnBackStackChangedListener(this::syncNavVisibility);
+        syncNavVisibility();
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                FragmentManager fm = getSupportFragmentManager();
+                if (fm.getBackStackEntryCount() > 0) { fm.popBackStack(); return; }
+                if (binding.bottomNav.getSelectedItemId() != R.id.nav_library) {
+                    binding.bottomNav.setSelectedItemId(R.id.nav_library);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
         if (saved == null) { showFragment(TAG_LIBRARY); autoUpdateLibrary(); }
     }
 
@@ -57,20 +73,25 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void syncNavVisibility() {
+        boolean stacked = getSupportFragmentManager().getBackStackEntryCount() > 0;
+        binding.bottomNav.setVisibility(stacked ? View.GONE : View.VISIBLE);
+        if (!stacked) showSystemBars();
+    }
+
     public void showFragment(String tag) {
-        Fragment f = getSupportFragmentManager().findFragmentByTag(tag);
+        FragmentManager fm = getSupportFragmentManager();
+        // clear stacked pages first, synchronously, so they cannot be restored on top of the new tab
+        fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        Fragment f = fm.findFragmentByTag(tag);
         if (f == null) f = make(tag);
-        getSupportFragmentManager().beginTransaction()
-            .replace(R.id.fragment_container, f, tag).commit();
-        getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        binding.bottomNav.setVisibility(View.VISIBLE);
+        fm.beginTransaction().replace(R.id.fragment_container, f, tag).commit();
     }
 
     public void pushFragment(Fragment f, String tag) {
         getSupportFragmentManager().beginTransaction()
             .replace(R.id.fragment_container, f, tag)
             .addToBackStack(tag).commit();
-        binding.bottomNav.setVisibility(View.GONE);
     }
 
     private Fragment make(String tag) {
@@ -83,16 +104,6 @@ public class MainActivity extends AppCompatActivity {
             case TAG_HISTORY:  return new HistoryFragment();
             default:           return new LibraryFragment();
         }
-    }
-
-    @Override public void onBackPressed() {
-        FragmentManager fm = getSupportFragmentManager();
-        if (fm.getBackStackEntryCount() > 0) {
-            fm.popBackStack();
-            if (fm.getBackStackEntryCount() == 0)
-                binding.bottomNav.setVisibility(View.VISIBLE);
-        }
-        // Never calls super — app never exits via back button
     }
 
     public void hideSystemBars() {

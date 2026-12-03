@@ -52,6 +52,14 @@
         </LinearLayout>
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/reader_source_btn"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:src="@drawable/ic_sources"
+            app:fabSize="mini" app:backgroundTint="#CC1a1a2e" app:tint="#FFFFFF"
+            android:contentDescription="Choose source"/>
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/reader_settings_btn"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:src="@drawable/ic_settings"
@@ -68,6 +76,12 @@
         android:paddingHorizontal="12dp" android:paddingVertical="10dp"
         android:visibility="gone">
 
+        <TextView android:id="@+id/reader_prev_chapter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="‹‹" android:textColor="#FFFFFF" android:textSize="20sp"
+            android:padding="8dp" android:clickable="true" android:focusable="true"
+            android:contentDescription="Previous chapter"/>
+
         <TextView android:id="@+id/page_indicator"
             android:layout_width="52dp" android:layout_height="wrap_content"
             android:textColor="#FFFFFF" android:textSize="12sp" android:gravity="center"/>
@@ -78,6 +92,12 @@
             android:layout_weight="1" android:valueFrom="0" android:valueTo="1"
             android:stepSize="1" app:thumbColor="?attr/colorPrimary"
             app:trackColorActive="?attr/colorPrimary"/>
+
+        <TextView android:id="@+id/reader_next_chapter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="››" android:textColor="#FFFFFF" android:textSize="20sp"
+            android:padding="8dp" android:clickable="true" android:focusable="true"
+            android:contentDescription="Next chapter"/>
 
     </LinearLayout>
 </FrameLayout>

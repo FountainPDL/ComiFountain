@@ -109,7 +109,7 @@ public class MangaDetailFragment extends Fragment {
 
     private void updateSourceButton() {
         String f = vm.sourceFilter.getValue();
-        String label = "Auto (" + currentSources.size() + ")";
+        String label = "Auto (" + currentSources.size() + " sources)";
         if (f != null) for (MangaSource s : currentSources)
             if (s.sourceId.equals(f)) { label = s.sourceTitle != null ? sourceName(s) : f; break; }
         binding.sourceBtn.setText("Source: " + label);
@@ -133,17 +133,32 @@ public class MangaDetailFragment extends Fragment {
             .show();
     }
 
+    /** Every source carrying the title is listed; ones that lack this chapter are greyed out. */
     private void pickSourceForChapter(Chapter c) {
-        vm.sourcesOfChapter(c.id, list -> {
-            if (!isAdded() || list == null || list.isEmpty()) return;
-            String[] names = new String[list.size()];
-            for (int i = 0; i < names.length; i++) {
-                Source s = SourceManager.getInstance(requireContext()).getById(list.get(i).sourceId);
-                names[i] = s != null ? s.getName() : list.get(i).sourceId;
-            }
+        vm.sourcesOfChapter(c.id, have -> {
+            if (!isAdded()) return;
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            if (have != null) for (ChapterSource cs : have) ids.add(cs.sourceId);
+            final List<MangaSource> all = new ArrayList<>(currentSources);
+            if (all.isEmpty()) { ToastManager.show(requireContext(), "No sources yet"); return; }
+            android.widget.ArrayAdapter<MangaSource> ad = new android.widget.ArrayAdapter<MangaSource>(
+                    requireContext(), android.R.layout.simple_list_item_1, all) {
+                @NonNull @Override public View getView(int pos, View cv, @NonNull ViewGroup parent) {
+                    android.widget.TextView tv = (android.widget.TextView) super.getView(pos, cv, parent);
+                    MangaSource ms = getItem(pos);
+                    Source s = SourceManager.getInstance(requireContext()).getById(ms.sourceId);
+                    boolean ok = ids.contains(ms.sourceId);
+                    String lang = s != null && s.getLang() != null ? "  [" + s.getLang().toUpperCase() + "]" : "";
+                    tv.setText(sourceName(ms) + lang + (ok ? "" : "  — not available for this chapter"));
+                    tv.setAlpha(ok ? 1f : 0.45f);
+                    return tv;
+                }
+                @Override public boolean isEnabled(int pos) { return ids.contains(getItem(pos).sourceId); }
+                @Override public boolean areAllItemsEnabled() { return false; }
+            };
             new AlertDialog.Builder(requireContext())
                 .setTitle(c.displayName() + " — read from")
-                .setItems(names, (d, which) -> openReader(c, list.get(which).sourceId))
+                .setAdapter(ad, (d, which) -> openReader(c, all.get(which).sourceId))
                 .show();
         });
     }

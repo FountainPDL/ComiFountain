@@ -38,7 +38,7 @@ public class GlobalSearch {
         void onFinished(List<Result> merged, List<String> failedSources);
     }
 
-    private static final int THREADS = 6;
+    private static final int THREADS = 16;
     private final Handler main = new Handler(Looper.getMainLooper());
     private ExecutorService pool;
     private volatile int generation = 0;
@@ -91,8 +91,10 @@ public class GlobalSearch {
     /** Adds one source's answers to the groups: same work (same type + matching title) -> same group. */
     static void merge(List<Result> groups, Source source, List<Manga> found, String query) {
         String type = ContentType.normalize(source.getContentType());
+        boolean heuristic = source.getId().startsWith("gen_");   // generic parsers also pick up sidebar links: keep only relevant ones
         for (Manga m : found) {
             if (m == null || m.title == null || m.title.trim().isEmpty()) continue;
+            if (heuristic && !query.isEmpty() && !relevant(query, m.title)) continue;
             Result target = null;
             for (Result g : groups) {
                 if (g.contentType.equals(type) && TitleMatcher.sameTitle(g.title, m.title)) { target = g; break; }
@@ -111,6 +113,13 @@ public class GlobalSearch {
             target.hits.add(hit);
             target.score = Math.max(target.score, query.isEmpty() ? 0 : TitleMatcher.similarity(query, m.title));
         }
+    }
+
+    private static boolean relevant(String query, String title) {
+        if (TitleMatcher.similarity(query, title) >= 0.3) return true;
+        String t = TitleMatcher.normalize(title);
+        for (String w : TitleMatcher.normalize(query).split(" ")) if (w.length() > 2 && t.contains(w)) return true;
+        return false;
     }
 
     /** Best matches first; among equals, the work carried by more sources comes first. */

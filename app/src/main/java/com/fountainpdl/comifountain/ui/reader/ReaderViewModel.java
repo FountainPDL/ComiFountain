@@ -18,6 +18,7 @@ public class ReaderViewModel extends AndroidViewModel {
     public final MutableLiveData<String>     error       = new MutableLiveData<>();
     /** Name of the source the pages actually came from (may differ from the requested one after a fallback). */
     public final MutableLiveData<String>     usedSource  = new MutableLiveData<>();
+    public final MutableLiveData<String>     usedSourceId = new MutableLiveData<>();
     public final MutableLiveData<Chapter>    chapter     = new MutableLiveData<>();
     public final MutableLiveData<List<Chapter>> chapterList = new MutableLiveData<>();
 
@@ -48,6 +49,7 @@ public class ReaderViewModel extends AndroidViewModel {
                 ChapterResolver.Pages r = resolver.loadPages(mangaId, chapterId, forcedSourceId);
                 if (gen != generation) return;
                 usedSource.postValue(r.sourceName);
+                usedSourceId.postValue(r.sourceId);
                 pages.postValue(r.pages);
                 loading.postValue(false);
                 repo.markChapterRead(chapterId, mangaId);
@@ -57,6 +59,35 @@ public class ReaderViewModel extends AndroidViewModel {
                 error.postValue("Failed to load pages: " + e.getMessage());
                 loading.postValue(false);
             }
+        });
+    }
+
+    /** One row of the "choose source" list: every source that carries this title, and whether it has this chapter. */
+    public static class SourceOption {
+        public String sourceId, name, lang;
+        public boolean availableForChapter, failed;
+    }
+
+    public interface OptionsCallback { void onOptions(java.util.List<SourceOption> options); }
+
+    public void loadSourceOptions(String mangaId, OptionsCallback cb) {
+        final String chId = chapterId;
+        exec.execute(() -> {
+            java.util.List<SourceOption> out = new java.util.ArrayList<>();
+            java.util.Set<String> has = new java.util.HashSet<>();
+            for (com.fountainpdl.comifountain.data.model.ChapterSource cs : repo.getChapterSourcesBlocking(chId)) has.add(cs.sourceId);
+            for (com.fountainpdl.comifountain.data.model.MangaSource ms : repo.getSourcesBlocking(mangaId)) {
+                SourceOption o = new SourceOption();
+                o.sourceId = ms.sourceId;
+                com.fountainpdl.comifountain.sources.Source s =
+                    com.fountainpdl.comifountain.sources.SourceManager.getInstance(getApplication()).getById(ms.sourceId);
+                o.name = s != null ? s.getName() : ms.sourceId;
+                o.lang = s != null && s.getLang() != null ? s.getLang().toUpperCase() : "";
+                o.availableForChapter = has.contains(ms.sourceId);
+                o.failed = ms.failed;
+                out.add(o);
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.onOptions(out));
         });
     }
 
