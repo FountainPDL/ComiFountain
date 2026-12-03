@@ -6,8 +6,7 @@ import com.fountainpdl.comifountain.data.MangaRepository;
 import com.fountainpdl.comifountain.data.model.Chapter;
 import com.fountainpdl.comifountain.data.model.Page;
 import com.fountainpdl.comifountain.preference.AppPreferences;
-import com.fountainpdl.comifountain.sources.Source;
-import com.fountainpdl.comifountain.sources.SourceManager;
+import com.fountainpdl.comifountain.search.ChapterResolver;
 import com.fountainpdl.comifountain.ui.common.ToastManager;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -31,7 +30,7 @@ public class DownloadManager {
 
     private DownloadManager(Context context) {
         this.context = context.getApplicationContext();
-        this.repo    = new MangaRepository(context);
+        this.repo    = com.fountainpdl.comifountain.ComiFountainApp.getInstance().getRepository();
     }
 
     public static DownloadManager getInstance(Context context) {
@@ -43,6 +42,11 @@ public class DownloadManager {
 
     /** Queue a chapter for download. */
     public void download(String mangaId, Chapter chapter, DownloadCallback callback) {
+        download(mangaId, chapter, null, callback);
+    }
+
+    /** forcedSourceId may be null (Auto). */
+    public void download(String mangaId, Chapter chapter, String forcedSourceId, DownloadCallback callback) {
         if (activeDownloads.contains(chapter.id)) {
             ToastManager.show(context, "Already downloading: " + chapter.displayName());
             return;
@@ -50,15 +54,10 @@ public class DownloadManager {
         activeDownloads.add(chapter.id);
         executor.execute(() -> {
             try {
-                String sourceId = mangaId.substring(0, mangaId.indexOf(':'));
-                String rawManga = mangaId.substring(mangaId.indexOf(':') + 1);
-                String rawChap  = chapter.id.substring(chapter.id.indexOf(':') + 1);
-
-                Source source = SourceManager.getInstance(context).getById(sourceId);
-                if (source == null) throw new Exception("Source not found: " + sourceId);
-
-                List<Page> pages = source.getPageList(rawManga, rawChap);
-                if (pages.isEmpty()) throw new Exception("No pages found");
+                // Same resolver the reader uses: works for unified titles, legacy ids and source fallback
+                ChapterResolver.Pages resolved = new ChapterResolver(context, repo).loadPages(mangaId, chapter.id, forcedSourceId);
+                List<Page> pages = resolved.pages;
+                if (pages == null || pages.isEmpty()) throw new Exception("No pages found");
 
                 File chapDir = getChapterDir(mangaId, chapter);
                 chapDir.mkdirs();
@@ -66,8 +65,8 @@ public class DownloadManager {
                 int total = pages.size();
                 for (int i = 0; i < total; i++) {
                     Page page = pages.get(i);
-                    File imgFile = new File(chapDir, String.format("%03d.jpg", page.index));
-                    downloadImage(page.url, imgFile);
+                    File imgFile = new File(chapDir, String.format("%03d.jpg", i));
+                    downloadImage(page, imgFile);
                     if (callback != null) callback.onProgress(i + 1, total);
                 }
 
@@ -99,19 +98,24 @@ public class DownloadManager {
             ? new File(location)
             : new File(context.getExternalFilesDir(null), "ComiFountain/downloads");
         // Sanitize names for file system
-        String mangaName = sanitize(mangaId.substring(mangaId.indexOf(':') + 1));
+        com.fountainpdl.comifountain.data.model.Manga m = repo.getMangaBlocking(mangaId);
+        String mangaName = sanitize(m != null && m.title != null ? m.title : mangaId) + "_" + sanitize(mangaId).hashCode();
         String chapName  = sanitize(chapter.displayName());
         return new File(root, mangaName + "/" + chapName);
     }
 
-    private void downloadImage(String url, File outFile) throws Exception {
+    private static final OkHttpClient CLIENT = new OkHttpClient();
+
+    private void downloadImage(Page page, File outFile) throws Exception {
         if (outFile.exists()) return; // Already downloaded
         AppPreferences prefs = AppPreferences.getInstance(context);
         String quality = prefs.getDownloadQuality();
 
-        Request req = new Request.Builder().url(url)
-            .header("User-Agent", "Mozilla/5.0 (Android)").build();
-        try (Response resp = new OkHttpClient().newCall(req).execute()) {
+        if (page.url == null) throw new Exception("Page has no URL");
+        Request.Builder rb = new Request.Builder().url(page.url)
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
+        if (page.referer != null) rb.header("Referer", page.referer);   // hot-link protection
+        try (Response resp = CLIENT.newCall(rb.build()).execute()) {
             if (!resp.isSuccessful() || resp.body() == null)
                 throw new Exception("Download failed: HTTP " + resp.code());
             byte[] bytes = resp.body().bytes();

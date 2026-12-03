@@ -37,7 +37,16 @@ public class LibraryFragment extends Fragment {
         setupAdapter();
         setupToggles();
 
-        binding.swipeRefresh.setOnRefreshListener(() -> binding.swipeRefresh.setRefreshing(false));
+        setupTabs();
+        binding.swipeRefresh.setOnRefreshListener(() ->
+            new com.fountainpdl.comifountain.search.LibraryUpdater(requireContext(),
+                    ((com.fountainpdl.comifountain.ComiFountainApp) requireActivity().getApplication()).getRepository())
+                .run((titles, added) -> {
+                    if (binding == null) return;
+                    binding.swipeRefresh.setRefreshing(false);
+                    com.fountainpdl.comifountain.ui.common.ToastManager.show(requireContext(),
+                        added > 0 ? added + " new chapters" : "Library is up to date");
+                }));
         binding.searchLibrary.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
@@ -46,11 +55,31 @@ public class LibraryFragment extends Fragment {
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
 
-        viewModel.getLibraryManga().observe(getViewLifecycleOwner(), list -> {
+        viewModel.getLibraryOfType().observe(getViewLifecycleOwner(), list -> {
+            if (list == null) return;
             adapter.setFullList(list);
             binding.emptyState.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-            binding.libraryCount.setText(list.size() + " manga");
-            binding.swipeRefresh.setRefreshing(false);
+            binding.libraryCount.setText(list.size() + " titles");
+        });
+    }
+
+    private void setupTabs() {
+        boolean adult = prefs.isShow18Plus();
+        java.util.List<String> types = new java.util.ArrayList<>();
+        types.add(com.fountainpdl.comifountain.sources.ContentType.MANGA);
+        if (adult) types.add(com.fountainpdl.comifountain.sources.ContentType.GALLERY);
+        types.add(com.fountainpdl.comifountain.sources.ContentType.NOVEL);
+        // galleries are hidden again if 18+ was switched off
+        if (!types.contains(viewModel.getType())) viewModel.setType(types.get(0));
+        for (String t : types) {
+            com.google.android.material.tabs.TabLayout.Tab tab =
+                binding.libraryTabs.newTab().setText(com.fountainpdl.comifountain.sources.ContentType.label(t)).setTag(t);
+            binding.libraryTabs.addTab(tab, t.equals(viewModel.getType()));
+        }
+        binding.libraryTabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab t) { viewModel.setType((String) t.getTag()); }
+            @Override public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab t) {}
+            @Override public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab t) {}
         });
     }
 

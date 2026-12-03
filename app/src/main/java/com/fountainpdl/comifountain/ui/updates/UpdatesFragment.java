@@ -24,12 +24,17 @@ public class UpdatesFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         LibraryViewModel vm = new ViewModelProvider(this).get(LibraryViewModel.class);
         MangaGridAdapter adapter = new MangaGridAdapter(new MangaGridAdapter.Listener() {
-            @Override public void onClick(com.fountainpdl.comifountain.data.model.Manga m) {}
+            @Override public void onClick(com.fountainpdl.comifountain.data.model.Manga m) {
+                if (getActivity() instanceof com.fountainpdl.comifountain.MainActivity)
+                    ((com.fountainpdl.comifountain.MainActivity) getActivity()).pushFragment(
+                        com.fountainpdl.comifountain.ui.detail.MangaDetailFragment.newInstance(m.id), "detail_" + m.id);
+            }
             @Override public void onLongClick(com.fountainpdl.comifountain.data.model.Manga m) {}
         });
         binding.updatesRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.updatesRecycler.setAdapter(adapter);
         vm.getMangaWithUpdates().observe(getViewLifecycleOwner(), list -> {
+            if (list == null) return;
             adapter.submitList(list);
             binding.emptyUpdates.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         });

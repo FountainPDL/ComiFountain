@@ -39,7 +39,7 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         } else { h.image.clearColorFilter(); }
 
         Glide.with(h.image.getContext())
-            .load(page.isLocal() ? page.localPath : page.url)
+            .load(com.fountainpdl.comifountain.network.GlideManager.target(page.getLoadPath(), page.referer))
             .diskCacheStrategy(DiskCacheStrategy.ALL)
             .listener(new RequestListener<android.graphics.drawable.Drawable>() {
                 @Override public boolean onLoadFailed(@Nullable GlideException e, Object m,

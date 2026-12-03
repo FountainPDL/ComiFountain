@@ -12,6 +12,8 @@
         <item name="android:navigationBarColor">@color/surface_dark</item>
         <item name="android:statusBarColor">#00000000</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">#050015</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 
     <!-- ── AMOLED dark (pure black + purple accents) ─────────────────────── -->

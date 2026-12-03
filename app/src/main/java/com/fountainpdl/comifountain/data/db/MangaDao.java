@@ -8,8 +8,28 @@ import java.util.List;
 @Dao
 public interface MangaDao {
 
+    /**
+     * REPLACE deletes the old row first, and the foreign keys (chapters, history, sources) are ON DELETE CASCADE,
+     * so it wipes read state. Only the backup restore uses these two; everything else must use insertIgnore + updateMeta.
+     */
     @Insert(onConflict = OnConflictStrategy.REPLACE) void insertManga(Manga m);
     @Insert(onConflict = OnConflictStrategy.REPLACE) void insertAll(List<Manga> list);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE) long insertIgnore(Manga m);
+
+    @Query("UPDATE manga SET title = :title, cover = :cover, description = :description, author = :author, " +
+           "genres = :genres, status = :status, url = :url, source_id = :sourceId, source_name = :sourceName WHERE id = :id")
+    void updateMeta(String id, String title, String cover, String description, String author,
+                    java.util.List<String> genres, String status, String url, String sourceId, String sourceName);
+
+    @Query("SELECT * FROM manga WHERE in_library = 1 AND COALESCE(content_type, 'manga') = :type ORDER BY last_read DESC")
+    LiveData<List<Manga>> getLibraryByType(String type);
+
+    @Query("SELECT * FROM manga WHERE id LIKE 't:%'")
+    List<Manga> getUnifiedTitles();
+
+    @Query("UPDATE manga SET preferred_source = :sourceId WHERE id = :id")
+    void setPreferredSource(String id, String sourceId);
     @Update void updateManga(Manga m);
     @Delete void deleteManga(Manga m);
 

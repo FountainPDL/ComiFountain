@@ -64,7 +64,7 @@ public class SourcesFragment extends Fragment {
     // ── Browse ────────────────────────────────────────────────────────────────
 
     private void setupBrowse() {
-        List<Source> sources = SourceManager.getInstance(requireContext()).getAll();
+        List<Source> sources = SourceManager.getInstance(requireContext()).getEnabled();
         SourceCardAdapter adapter = new SourceCardAdapter(sources, source -> {
             if ("local".equals(source.getId())
                     && AppPreferences.getInstance(requireContext()).getLocalUri() == null) {
@@ -79,6 +79,28 @@ public class SourcesFragment extends Fragment {
         binding.browseRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.browseRecycler.setAdapter(adapter);
         binding.pickFolderBtn.setOnClickListener(v -> folderPicker.launch(null));
+        binding.manageSourcesBtn.setOnClickListener(v -> showManageSources());
+    }
+
+    /** Enable/disable sources. Disabled sources vanish from Browse and from global search. */
+    private void showManageSources() {
+        SourceManager mgr = SourceManager.getInstance(requireContext());
+        List<Source> all = mgr.getVisible();
+        String[] names = new String[all.size()];
+        boolean[] on = new boolean[all.size()];
+        for (int i = 0; i < all.size(); i++) {
+            Source s = all.get(i);
+            names[i] = s.getName() + " · " + ContentType.label(ContentType.normalize(s.getContentType()));
+            on[i] = mgr.isEnabled(s.getId());
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Sources (" + all.size() + ")")
+            .setMultiChoiceItems(names, on, (d, which, checked) -> on[which] = checked)
+            .setPositiveButton("Save", (d, w) -> {
+                for (int i = 0; i < all.size(); i++) mgr.setEnabled(all.get(i).getId(), on[i]);
+                if (binding != null) setupBrowse();
+            })
+            .setNegativeButton("Cancel", null).show();
     }
 
     // ── Extensions ────────────────────────────────────────────────────────────
@@ -134,13 +156,6 @@ public class SourcesFragment extends Fragment {
                         refreshExtensionList();
                     });
                 });
-
-                if (getActivity() != null) {
-                    getActivity().runOnUiThread(() -> {
-                        ToastManager.show(requireContext(), name + " added!");
-                        refreshExtensionList();
-                    });
-                }
             })
             .setNegativeButton("Cancel", null).show();
     }

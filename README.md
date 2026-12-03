@@ -12,8 +12,9 @@ A source-based manga/comic reader for Android, inspired by [Mihon](https://githu
 ## Features
 
 - **Library** — track reading progress, categories, unread counts
-- **Search** — browse/search across multiple sources
-- **Sources** — AllManga (GraphQL), MangaPuma (scraper), RavenScans (scraper), Local (folder/CBZ)
+- **Global search (streaming-style)** — one search across every enabled source; each work shows once with a "N sources" badge. Inside a title you pick the source (per title or per chapter) and it falls back automatically if one is down. Library entries are never duplicated per source.
+- **Library pages** — Manga, Galleries (18+ only) and Novels each have their own tab. Novels have a text reader.
+- **Sources** — see [docs/SOURCES.md](docs/SOURCES.md): AllManga, MangaDex, a shared WordPress engine for many sites, gallery and novel sources, Local (folder/CBZ). Sources can be enabled/disabled from Sources → Manage.
 - **Reader** — LTR, RTL, vertical, webtoon modes with pinch-to-zoom
 - **Settings** — Solid / Dual-Shift / Dynamic theming, reader preferences
 - **Offline** — download chapters for offline reading
@@ -26,7 +27,7 @@ Mihon-style:
 MainActivity (bottom nav)
 ├── LibraryFragment       ← ViewModel + Room LiveData
 ├── SearchFragment        ← ViewModel + Source.search()
-├── SourcesFragment       ← SourceRegistry + SAF folder picker
+├── SourcesFragment       ← SourceManager + SAF folder picker
 ├── UpdatesFragment       ← Library manga with unread chapters
 ├── SettingsFragment      ← AppPreferences (SharedPreferences)
 ├── MangaDetailFragment   ← ViewModel + Source.getChapterList()

@@ -75,6 +75,22 @@
                 android:paddingHorizontal="16dp" android:paddingBottom="8dp"
                 android:textSize="14sp" android:alpha="0.85" android:maxLines="4" android:ellipsize="end"/>
 
+            <Button android:id="@+id/continue_btn"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp" android:text="Start reading"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingHorizontal="12dp" android:paddingTop="8dp">
+                <Button android:id="@+id/source_btn"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="Source: Auto" android:singleLine="true"
+                    style="@style/Widget.Material3.Button.TonalButton"/>
+                <Button android:id="@+id/more_sources_btn"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Find more" style="@style/Widget.Material3.Button.TextButton"/>
+            </LinearLayout>
+
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical"
                 android:paddingHorizontal="16dp" android:paddingVertical="8dp">

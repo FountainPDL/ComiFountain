@@ -37,6 +37,12 @@ public class Manga {
     @ColumnInfo(name = "chapter_count") public int    chapterCount;
     @ColumnInfo(name = "unread_count")  public int    unreadCount;
     @ColumnInfo(name = "last_chapter_date") public long lastChapterDate;
+    /** Normalised title used to match the same work across sources (unified titles only). */
+    @ColumnInfo(name = "title_key")        public String titleKey;
+    /** Source the user picked to read from; null = automatic (best available, with fallback). */
+    @ColumnInfo(name = "preferred_source") public String preferredSource;
+    /** "manga" (default / null), "gallery" or "novel": decides the Library page. */
+    @ColumnInfo(name = "content_type")     public String contentType;
 
     /** Loaded separately — not persisted in the manga table. */
     @Ignore public List<Chapter> chapters = new ArrayList<>();
@@ -61,6 +67,11 @@ public class Manga {
         if (id == null || !id.contains(":")) return id;
         return id.substring(id.indexOf(':') + 1);
     }
+
+    /** Unified titles ("t:<hash>") can be backed by several sources; older rows ("source:raw") have exactly one. */
+    public boolean isUnified() { return id != null && id.startsWith(UNIFIED_PREFIX); }
+
+    public static final String UNIFIED_PREFIX = "t:";
 
     public boolean isCompleted() { return "completed".equalsIgnoreCase(status); }
 

@@ -3,67 +3,79 @@ package com.fountainpdl.comifountain.ui.search;
 import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.*;
-import com.fountainpdl.comifountain.data.model.Manga;
+import com.fountainpdl.comifountain.ComiFountainApp;
+import com.fountainpdl.comifountain.search.GlobalSearch;
 import com.fountainpdl.comifountain.sources.*;
 import java.util.*;
-import java.util.concurrent.*;
 
+/** Activity-scoped: one global search across every enabled source; each work appears once. */
 public class SearchViewModel extends AndroidViewModel {
 
-    public enum State { IDLE, LOADING, RESULTS, ERROR }
+    public final MutableLiveData<List<GlobalSearch.Result>> results = new MutableLiveData<>(new ArrayList<>());
+    public final MutableLiveData<String> status = new MutableLiveData<>("");
+    public final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    /** "" = all, otherwise a ContentType constant. */
+    public final MutableLiveData<String> typeFilter = new MutableLiveData<>("");
+    public final MutableLiveData<String> openedTitle = new MutableLiveData<>();
 
-    public final MutableLiveData<List<Manga>> results  = new MutableLiveData<>(new ArrayList<>());
-    public final MutableLiveData<State>       state    = new MutableLiveData<>(State.IDLE);
-    public final MutableLiveData<String>      errorMsg = new MutableLiveData<>();
-    public final MutableLiveData<String>      query    = new MutableLiveData<>("");
-    public final MutableLiveData<String>      sourceId = new MutableLiveData<>();
+    private final GlobalSearch search = new GlobalSearch();
+    private String currentQuery = "";
+    private List<GlobalSearch.Result> all = new ArrayList<>();
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private Future<?> pendingSearch = null;
+    public SearchViewModel(@NonNull Application app) { super(app); }
 
-    public SearchViewModel(@NonNull Application app) {
-        super(app);
-        Source def = SourceManager.getInstance(app).getDefault();
-        sourceId.setValue(def != null ? def.getId() : "allanime");
-    }
+    public String getCurrentQuery() { return currentQuery; }
 
-    public void search(String q, int page) {
-        // Cancel any pending search
-        if (pendingSearch != null && !pendingSearch.isDone())
-            pendingSearch.cancel(true);
-
-        query.setValue(q);
-        state.setValue(State.LOADING);
-
-        pendingSearch = executor.submit(() -> {
-            try {
-                SourceManager mgr    = SourceManager.getInstance(getApplication());
-                Source        source = mgr.getById(sourceId.getValue());
-                if (source == null) source = mgr.getDefault();
-
-                List<Manga> found = (q == null || q.trim().isEmpty())
-                    ? source.browse(page)
-                    : source.search(q.trim(), page);
-
-                results.postValue(found != null ? found : new ArrayList<>());
-                state.postValue(found != null && !found.isEmpty()
-                    ? State.RESULTS : State.RESULTS);
-            } catch (Exception e) {
-                errorMsg.postValue(e.getMessage());
-                state.postValue(State.ERROR);
+    public void search(String q) {
+        currentQuery = q == null ? "" : q.trim();
+        SourceManager mgr = SourceManager.getInstance(getApplication());
+        List<Source> sources = mgr.getSearchable();
+        if (currentQuery.isEmpty() && sources.size() > 6) sources = sources.subList(0, 6); // featured feed: keep it light
+        all = new ArrayList<>();
+        results.setValue(new ArrayList<>());
+        loading.setValue(true);
+        search.start(currentQuery, sources, 1, new GlobalSearch.Listener() {
+            @Override public void onResults(List<GlobalSearch.Result> merged, int done, int total, List<String> failed) {
+                all = merged;
+                publish();
+                status.setValue("Searched " + done + "/" + total + " sources"
+                        + (failed.isEmpty() ? "" : " · " + failed.size() + " unavailable"));
+            }
+            @Override public void onFinished(List<GlobalSearch.Result> merged, List<String> failed) {
+                all = merged;
+                publish();
+                loading.setValue(false);
+                status.setValue(merged.size() + " titles"
+                        + (failed.isEmpty() ? "" : " · unavailable: " + join(failed)));
             }
         });
     }
 
-    /** Switch source and immediately re-run the current query. */
-    public void setSource(String id) {
-        sourceId.setValue(id);
-        results.setValue(new ArrayList<>()); // clear old results instantly
-        String q = query.getValue();
-        search(q != null ? q : "", 1);
+    public void setTypeFilter(String type) { typeFilter.setValue(type == null ? "" : type); publish(); }
+
+    private void publish() {
+        String t = typeFilter.getValue();
+        if (t == null || t.isEmpty()) { results.setValue(new ArrayList<>(all)); return; }
+        List<GlobalSearch.Result> out = new ArrayList<>();
+        for (GlobalSearch.Result r : all) if (t.equals(r.contentType)) out.add(r);
+        results.setValue(out);
     }
 
-    public String getCurrentQuery() {
-        return query.getValue() != null ? query.getValue() : "";
+    /** Creates (or finds) the unified title for a result off the main thread; posts its id to {@link #openedTitle}. */
+    public void open(GlobalSearch.Result r) {
+        ComiFountainApp.getInstance().getRepository().run(() -> {
+            String id = ComiFountainApp.getInstance().getRepository()
+                    .ensureUnified(r.title, r.contentType, r.cover, r.hits);
+            openedTitle.postValue(id);
+        });
     }
+
+    private static String join(List<String> l) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < l.size() && i < 3; i++) { if (i > 0) sb.append(", "); sb.append(l.get(i)); }
+        if (l.size() > 3) sb.append(" +").append(l.size() - 3);
+        return sb.toString();
+    }
+
+    @Override protected void onCleared() { search.cancel(); }
 }

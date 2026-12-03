@@ -12,6 +12,20 @@ public interface Source {
     String getBaseUrl();
     int    getIconResId();
 
+    /** 18+ site: hidden (and not searched) unless "Show 18+ content" is on in Settings. */
+    default boolean isNsfw() { return false; }
+
+    /** Whether the global (all-sources) search should query this source. */
+    default boolean supportsGlobalSearch() { return true; }
+
+    /** See ContentType: decides the Library page and which reader opens. */
+    default String getContentType() { return ContentType.MANGA; }
+
+    /** Novel sources: the readable HTML of one chapter (raw ids as given by getChapterList). */
+    default String getChapterText(String mangaRawId, String chapterRawId) throws Exception {
+        throw new UnsupportedOperationException(getName() + " has no text chapters");
+    }
+
     List<Manga>   browse(int page) throws Exception;
     List<Manga>   search(String query, int page) throws Exception;
     Manga         getMangaDetails(String mangaId) throws Exception;

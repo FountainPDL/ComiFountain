@@ -53,14 +53,10 @@ public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
             h.image.setColorFilter(new ColorMatrixColorFilter(cm));
         } else { h.image.clearColorFilter(); }
 
-        String url = page.isLocal() ? page.localPath : page.url;
+        String url = page.getLoadPath();
         if (url == null) { h.progress.setVisibility(View.GONE); return; }
 
-        Object loadTarget = url.startsWith("content://")
-            ? android.net.Uri.parse(url)
-            : url.startsWith("/")
-                ? new java.io.File(url)
-                : buildGlideUrl(url);
+        Object loadTarget = com.fountainpdl.comifountain.network.GlideManager.target(url, page.referer);
 
         Glide.with(h.image.getContext())
             .load(loadTarget)
@@ -83,14 +79,6 @@ public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
     }
 
     @Override public int getItemCount() { return pages.size(); }
-
-    private GlideUrl buildGlideUrl(String url) {
-        LazyHeaders.Builder h = new LazyHeaders.Builder()
-            .addHeader("User-Agent", "Mozilla/5.0 (Android)");
-        if (url.contains("allanime") || url.contains("wp.allanime"))
-            h.addHeader("Referer","https://allmanga.to").addHeader("Origin","https://allmanga.to");
-        return new GlideUrl(url, h.build());
-    }
 
     static class VH extends RecyclerView.ViewHolder {
         ImageView image, error; ProgressBar progress;

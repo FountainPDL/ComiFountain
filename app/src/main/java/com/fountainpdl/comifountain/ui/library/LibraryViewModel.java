@@ -10,11 +10,18 @@ import java.util.List;
 
 public class LibraryViewModel extends AndroidViewModel {
     private final MangaRepository repo;
+    private final MutableLiveData<String> type = new MutableLiveData<>("manga");
+    private final LiveData<List<Manga>> byType;
 
     public LibraryViewModel(@NonNull Application app) {
         super(app);
         repo = ((ComiFountainApp) app).getRepository();
+        byType = Transformations.switchMap(type, t -> repo.getLibraryByType(t));
     }
+
+    public void setType(String t)                                 { type.setValue(t); }
+    public String getType()                                       { String t = type.getValue(); return t == null ? "manga" : t; }
+    public LiveData<List<Manga>>    getLibraryOfType()            { return byType; }
 
     public LiveData<List<Manga>>    getLibraryManga()              { return repo.getLibraryManga(); }
     public LiveData<List<Manga>>    getLibraryByCategory(String c) { return repo.getLibraryMangaByCategory(c); }
