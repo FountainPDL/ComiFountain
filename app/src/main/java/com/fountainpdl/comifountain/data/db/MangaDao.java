@@ -22,6 +22,9 @@ public interface MangaDao {
     void updateMeta(String id, String title, String cover, String description, String author,
                     java.util.List<String> genres, String status, String url, String sourceId, String sourceName);
 
+    @Query("UPDATE manga SET alt_titles = :alts WHERE id = :id")
+    void setAltTitles(String id, String alts);
+
     @Query("SELECT * FROM manga WHERE in_library = 1 AND COALESCE(content_type, 'manga') = :type ORDER BY last_read DESC")
     LiveData<List<Manga>> getLibraryByType(String type);
 

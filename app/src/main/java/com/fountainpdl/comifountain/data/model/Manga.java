@@ -44,6 +44,17 @@ public class Manga {
     /** "manga" (default / null), "gallery" or "novel": decides the Library page. */
     @ColumnInfo(name = "content_type")     public String contentType;
 
+    /** Other names for the work (English / romaji / native), joined with a newline. Used for matching across sources. */
+    @ColumnInfo(name = "alt_titles")       public String altTitles;
+    /** Filled by sources while parsing; merged into {@link #altTitles} when a unified title is saved. */
+    @Ignore public List<String> altTitleList = new ArrayList<>();
+
+    public List<String> altTitleListOrEmpty() {
+        List<String> out = new ArrayList<>();
+        if (altTitles != null) for (String t : altTitles.split("\n")) if (!t.trim().isEmpty()) out.add(t.trim());
+        return out;
+    }
+
     /** Loaded separately — not persisted in the manga table. */
     @Ignore public List<Chapter> chapters = new ArrayList<>();
 

@@ -5,9 +5,10 @@ import android.view.*;
 import android.widget.*;
 import androidx.annotation.*;
 import com.fountainpdl.comifountain.preference.AppPreferences;
+import com.fountainpdl.comifountain.ui.settings.SettingsKit;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.android.material.tabs.TabLayout;
 
+/** In-reader settings. Every change is saved at once and the reader rebuilds itself via the callback. */
 public class ReaderSettingsSheet extends BottomSheetDialogFragment {
     public interface Cb { void onChange(); }
     private Cb cb;
@@ -16,69 +17,36 @@ public class ReaderSettingsSheet extends BottomSheetDialogFragment {
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup vg, @Nullable Bundle s) {
-        View root = inf.inflate(com.fountainpdl.comifountain.R.layout.sheet_reader_settings, vg, false);
-        AppPreferences p = AppPreferences.getInstance(requireContext());
-        TabLayout tabs   = root.findViewById(com.fountainpdl.comifountain.R.id.reader_settings_tabs);
-        FrameLayout body = root.findViewById(com.fountainpdl.comifountain.R.id.reader_settings_content);
-        tabs.addTab(tabs.newTab().setText("Reading Mode"));
-        tabs.addTab(tabs.newTab().setText("General"));
-        tabs.addTab(tabs.newTab().setText("Color Filter"));
-        show(body, 0, p);
-        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab t) { body.removeAllViews(); show(body, t.getPosition(), p); }
-            @Override public void onTabUnselected(TabLayout.Tab t) {}
-            @Override public void onTabReselected(TabLayout.Tab t) {}
-        });
-        return root;
-    }
+        android.content.Context c = requireContext();
+        AppPreferences p = AppPreferences.getInstance(c);
+        ScrollView sv = new ScrollView(c);
+        LinearLayout root = new LinearLayout(c);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * c.getResources().getDisplayMetrics().density);
+        root.setPadding(pad, pad / 2, pad, pad);
+        sv.addView(root);
 
-    private void show(FrameLayout host, int tab, AppPreferences p) {
-        ScrollView sv = new ScrollView(requireContext());
-        LinearLayout c = new LinearLayout(requireContext());
-        c.setOrientation(LinearLayout.VERTICAL); c.setPadding(24,8,24,16); sv.addView(c);
-        if (tab == 0) { // Reading Mode
-            String[] labs = {"Right to Left (default)","Left to Right","Vertical","Webtoon","Vertical + Gaps"};
-            String[] vals = {"rtl","ltr","vertical","webtoon","vertical-gaps"};
-            RadioGroup rg = new RadioGroup(requireContext());
-            for (int i = 0; i < labs.length; i++) {
-                RadioButton rb = new RadioButton(requireContext());
-                rb.setText(labs[i]); rb.setTag(vals[i]);
-                rb.setChecked(vals[i].equals(p.getReadingMode())); rg.addView(rb);
-            }
-            rg.setOnCheckedChangeListener((g,id) -> {
-                RadioButton rb = g.findViewById(id);
-                if (rb != null) { p.setReadingMode((String)rb.getTag()); fire(); }
-            });
-            c.addView(rg);
-        } else if (tab == 1) { // General
-            sw(c,"Fullscreen",        p.isFullscreen(),  (b,ch)->{ p.setFullscreen(ch); fire(); });
-            sw(c,"Keep screen on",    false,             null);
-            sw(c,"Crop borders",      p.isCropBorders(), (b,ch)->{ p.setCropBorders(ch); fire(); });
-            sw(c,"Volume key nav",    false,             null);
-            sw(c,"Long-press actions",true,              null);
-            sw(c,"Auto-scroll",       false,             null);
-        } else { // Color Filter
-            sw(c,"Grayscale",      p.isGrayscale(), (b,ch)->{ p.setGrayscale(ch); fire(); });
-            sw(c,"Invert colors",  p.isInvert(),    (b,ch)->{ p.setInvert(ch);    fire(); });
-            sw(c,"Color filter",   false,           null);
-            sw(c,"Custom brightness",false,         null);
-        }
-        host.addView(sv);
-    }
+        TextView title = new TextView(c);
+        title.setText("Reader settings"); title.setTextSize(18);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        root.addView(title);
 
-    private void sw(LinearLayout c, String label, boolean checked, CompoundButton.OnCheckedChangeListener l) {
-        LinearLayout row = new LinearLayout(requireContext());
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(0,10,0,10);
-        TextView tv = new TextView(requireContext()); tv.setText(label); tv.setTextSize(14);
-        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(tv);
-        com.google.android.material.switchmaterial.SwitchMaterial sw =
-            new com.google.android.material.switchmaterial.SwitchMaterial(requireContext());
-        sw.setChecked(checked); if (l!=null) sw.setOnCheckedChangeListener(l); row.addView(sw);
-        c.addView(row);
-    }
+        Runnable fire = () -> { if (cb != null) cb.onChange(); };
 
-    private void fire() { if (cb != null) cb.onChange(); }
+        LinearLayout mode = SettingsKit.section(c, root, "Reading mode");
+        SettingsKit.choice(c, mode, "Mode",
+            new String[]{"Right to left", "Left to right", "Vertical pages", "Webtoon (continuous)", "Webtoon with gaps"},
+            new String[]{"rtl", "ltr", "vertical", "webtoon", "vertical-gaps"},
+            p::getReadingMode, p::setReadingMode, fire);
+
+        LinearLayout disp = SettingsKit.section(c, root, "Display");
+        SettingsKit.toggle(c, disp, "Crop borders", null, p.isCropBorders(), v -> { p.setCropBorders(v); fire.run(); });
+        SettingsKit.toggle(c, disp, "Page animations", null, p.isPageAnim(), v -> { p.setPageAnim(v); fire.run(); });
+        SettingsKit.toggle(c, disp, "Volume keys", "Up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
+
+        LinearLayout col = SettingsKit.section(c, root, "Color filter");
+        SettingsKit.toggle(c, col, "Grayscale", null, p.isGrayscale(), v -> { p.setGrayscale(v); fire.run(); });
+        SettingsKit.toggle(c, col, "Invert colors", null, p.isInvert(), v -> { p.setInvert(v); fire.run(); });
+        return sv;
+    }
 }

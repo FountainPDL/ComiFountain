@@ -109,6 +109,9 @@ public class LibraryFragment extends Fragment {
             prefs.setLibDisplay("grid");
             applyLayout();
         });
+        binding.downloadsBtn.setOnClickListener(v ->
+            ((com.fountainpdl.comifountain.MainActivity) requireActivity()).pushFragment(
+                new com.fountainpdl.comifountain.ui.downloads.DownloadsFragment(), "downloads"));
         binding.toggleList.setOnClickListener(v -> {
             isGrid = false;
             prefs.setLibDisplay("list");

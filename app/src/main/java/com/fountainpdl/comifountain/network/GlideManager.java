@@ -44,6 +44,8 @@ public class GlideManager {
             .placeholder(R.drawable.ic_manga_placeholder)
             .error(R.drawable.ic_manga_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .override(360, 540)          // covers are thumbnails: never decode them at full size
+            .format(com.bumptech.glide.load.DecodeFormat.PREFER_RGB_565)
             .centerCrop()
             .into(into);
     }

@@ -53,12 +53,17 @@ public class MainActivity extends AppCompatActivity {
 
     /** At most every 6 hours, refresh all library titles in the background. */
     private void autoUpdateLibrary() {
+        com.fountainpdl.comifountain.preference.AppPreferences prefs =
+            com.fountainpdl.comifountain.preference.AppPreferences.getInstance(this);
+        if (!prefs.isAutoUpdate()) return;
         android.content.SharedPreferences sp = getSharedPreferences("cf_meta", MODE_PRIVATE);
         long last = sp.getLong("last_library_update", 0);
-        if (System.currentTimeMillis() - last < 6L * 60 * 60 * 1000) return;
+        if (System.currentTimeMillis() - last < prefs.getUpdateInterval() * 60L * 60 * 1000) return;
         sp.edit().putLong("last_library_update", System.currentTimeMillis()).apply();
-        new com.fountainpdl.comifountain.search.LibraryUpdater(this,
-            ((ComiFountainApp) getApplication()).getRepository()).run(null);
+        // run well after launch so start-up and the first screens stay fast
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
+            new com.fountainpdl.comifountain.search.LibraryUpdater(this,
+                ((ComiFountainApp) getApplication()).getRepository()).run(null), 20_000);
     }
 
     private void setupNav() {
@@ -71,6 +76,18 @@ public class MainActivity extends AppCompatActivity {
             if (id == R.id.nav_settings) { showFragment(TAG_SETTINGS); return true; }
             return false;
         });
+    }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+                && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            Fragment f = getSupportFragmentManager().findFragmentById(R.id.fragment_container);
+            if (f instanceof com.fountainpdl.comifountain.ui.reader.ReaderFragment
+                    && ((com.fountainpdl.comifountain.ui.reader.ReaderFragment) f).onVolumeKey(k == android.view.KeyEvent.KEYCODE_VOLUME_UP))
+                return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     private void syncNavVisibility() {
@@ -86,6 +103,7 @@ public class MainActivity extends AppCompatActivity {
         Fragment f = fm.findFragmentByTag(tag);
         if (f == null) f = make(tag);
         fm.beginTransaction().replace(R.id.fragment_container, f, tag).commit();
+        syncNavVisibility();
     }
 
     public void pushFragment(Fragment f, String tag) {

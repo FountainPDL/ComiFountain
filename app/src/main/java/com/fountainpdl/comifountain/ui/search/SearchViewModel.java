@@ -21,6 +21,7 @@ public class SearchViewModel extends AndroidViewModel {
     private final GlobalSearch search = new GlobalSearch();
     private String currentQuery = "";
     private List<GlobalSearch.Result> all = new ArrayList<>();
+    private long lastPublish = 0;
 
     public SearchViewModel(@NonNull Application app) { super(app); }
 
@@ -37,7 +38,8 @@ public class SearchViewModel extends AndroidViewModel {
         search.start(currentQuery, sources, 1, new GlobalSearch.Listener() {
             @Override public void onResults(List<GlobalSearch.Result> merged, int done, int total, List<String> failed) {
                 all = merged;
-                publish();
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastPublish > 300) { lastPublish = now; publish(); }
                 status.setValue("Searched " + done + "/" + total + " sources"
                         + (failed.isEmpty() ? "" : " · " + failed.size() + " unavailable"));
             }

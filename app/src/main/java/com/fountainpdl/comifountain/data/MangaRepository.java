@@ -122,10 +122,16 @@ public class MangaRepository {
         if (hits == null || hits.isEmpty()) throw new IllegalArgumentException("no sources for " + title);
         final String type = contentType == null || contentType.isEmpty() ? "manga" : contentType;
         return db.runInTransaction(() -> {
+            java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+            names.add(title);
+            for (SourceHit h : hits) { if (h.title != null) names.add(h.title); if (h.altTitles != null) names.addAll(h.altTitles); }
             String id = null;
             for (Manga c : mangaDao.getUnifiedTitles()) {
                 String ct = c.contentType == null || c.contentType.isEmpty() ? "manga" : c.contentType;
-                if (ct.equals(type) && TitleMatcher.sameTitle(title, c.title)) { id = c.id; break; }
+                if (!ct.equals(type)) continue;
+                java.util.List<String> theirs = c.altTitleListOrEmpty();
+                theirs.add(c.title);
+                if (TitleMatcher.anyMatch(names, theirs)) { id = c.id; break; }
             }
             if (id == null) id = TitleMatcher.unifiedId(title, type);
 
@@ -145,8 +151,24 @@ public class MangaRepository {
             }
             int priority = mangaSourceDao.getForManga(id).size();
             for (SourceHit h : hits) attachSource(id, h, priority++);
+            mergeAltTitles(id, names);
             return id;
         });
+    }
+
+    /** Adds names to a title's alternative-name list (never the title itself, never duplicates). Blocking. */
+    public void mergeAltTitles(String mangaId, java.util.Collection<String> extra) {
+        Manga m = mangaDao.getMangaById(mangaId);
+        if (m == null || extra == null) return;
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(m.altTitleListOrEmpty());
+        for (String n : extra) {
+            if (n == null) continue;
+            n = n.trim();
+            if (n.isEmpty() || n.equalsIgnoreCase(m.title)) continue;
+            if (all.size() < 30) all.add(n);
+        }
+        String joined = android.text.TextUtils.join("\n", all);
+        if (!joined.equals(m.altTitles == null ? "" : m.altTitles)) mangaDao.setAltTitles(mangaId, joined);
     }
 
     /** Adds (or refreshes) one source of a title. Blocking. */
@@ -287,6 +309,9 @@ public class MangaRepository {
 
     // ── Downloads ─────────────────────────────────────────────────────────────
 
+    public androidx.lifecycle.LiveData<java.util.List<com.fountainpdl.comifountain.data.model.DownloadedChapter>> observeDownloaded() {
+        return chapterDao.observeDownloaded();
+    }
     public void markDownloaded(String chapId, String path) {
         exec.execute(() -> chapterDao.markDownloaded(chapId, System.currentTimeMillis(), path));
     }

@@ -121,4 +121,17 @@ public final class TitleMatcher {
         }
         return prev[b.length()];
     }
+
+    /** True when any name in A is the same work as any name in B. */
+    public static boolean anyMatch(java.util.Collection<String> a, java.util.Collection<String> b) {
+        for (String x : a) for (String y : b) if (sameTitle(x, y)) return true;
+        return false;
+    }
+
+    /** Distinctive words of a title, used to find merge candidates without comparing every pair. */
+    public static Set<String> indexTokens(String title) {
+        Set<String> out = new HashSet<>();
+        for (String t : tokens(normalize(title))) if (t.length() > 2) out.add(t);
+        return out;
+    }
 }

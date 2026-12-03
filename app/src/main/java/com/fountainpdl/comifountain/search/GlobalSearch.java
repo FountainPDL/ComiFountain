@@ -23,6 +23,8 @@ public class GlobalSearch {
         public String cover;
         public String contentType = ContentType.MANGA;
         public final List<SourceHit> hits = new ArrayList<>();
+        /** Every name seen for this work (title + alternative names from all sources). */
+        public final List<String> names = new ArrayList<>();
         /** Higher = better match for the query (used for ordering). */
         public double score;
 
@@ -48,7 +50,7 @@ public class GlobalSearch {
         cancel();
         final int gen = ++generation;
         final String q = query == null ? "" : query.trim();
-        final List<Result> groups = new ArrayList<>();
+        final Groups groups = new Groups();
         final List<String> failed = Collections.synchronizedList(new ArrayList<>());
         final AtomicInteger done = new AtomicInteger();
         final int total = sources.size();
@@ -69,7 +71,7 @@ public class GlobalSearch {
                 List<Result> snapshot;
                 synchronized (groups) {
                     if (found != null) merge(groups, s, found, q);
-                    snapshot = sorted(groups);
+                    snapshot = sorted(groups.list);
                 }
                 int d = done.incrementAndGet();
                 main.post(() -> {
@@ -88,30 +90,72 @@ public class GlobalSearch {
 
     // ── merging ───────────────────────────────────────────────────────────────
 
-    /** Adds one source's answers to the groups: same work (same type + matching title) -> same group. */
-    static void merge(List<Result> groups, Source source, List<Manga> found, String query) {
+    /** Groups + lookup tables, so a new answer is compared with a handful of candidates instead of every group. */
+    static class Groups {
+        final List<Result> list = new ArrayList<>();
+        final Map<String, Result> byKey = new HashMap<>();             // type|key(name) -> group (exact name match)
+        final Map<String, List<Result>> byToken = new HashMap<>();    // type|word -> groups containing that word
+
+        Result find(String type, Collection<String> names) {
+            for (String n : names) {
+                Result r = byKey.get(type + "|" + TitleMatcher.key(n));
+                if (r != null) return r;
+            }
+            Set<Result> seen = new HashSet<>();
+            for (String n : names) {
+                for (String tok : TitleMatcher.indexTokens(n)) {
+                    List<Result> cands = byToken.get(type + "|" + tok);
+                    if (cands == null) continue;
+                    for (Result c : cands) {
+                        if (!seen.add(c)) continue;
+                        if (TitleMatcher.anyMatch(names, c.names)) return c;
+                    }
+                }
+            }
+            return null;
+        }
+
+        void index(Result r, String type, Collection<String> names) {
+            for (String n : names) {
+                String k = type + "|" + TitleMatcher.key(n);
+                if (!byKey.containsKey(k)) byKey.put(k, r);
+                for (String tok : TitleMatcher.indexTokens(n)) {
+                    List<Result> l = byToken.get(type + "|" + tok);
+                    if (l == null) { l = new ArrayList<>(); byToken.put(type + "|" + tok, l); }
+                    if (!l.contains(r)) l.add(r);
+                }
+            }
+        }
+    }
+
+    /** Adds one source's answers: same work (same type + any matching name, alternative names included) -> same group. */
+    static void merge(Groups groups, Source source, List<Manga> found, String query) {
         String type = ContentType.normalize(source.getContentType());
         boolean heuristic = source.getId().startsWith("gen_");   // generic parsers also pick up sidebar links: keep only relevant ones
         for (Manga m : found) {
             if (m == null || m.title == null || m.title.trim().isEmpty()) continue;
             if (heuristic && !query.isEmpty() && !relevant(query, m.title)) continue;
-            Result target = null;
-            for (Result g : groups) {
-                if (g.contentType.equals(type) && TitleMatcher.sameTitle(g.title, m.title)) { target = g; break; }
-            }
+            List<String> names = new ArrayList<>();
+            names.add(m.title.trim());
+            if (m.altTitleList != null) for (String a : m.altTitleList) if (a != null && !a.trim().isEmpty() && !names.contains(a.trim())) names.add(a.trim());
+            Result target = groups.find(type, names);
             if (target == null) {
                 target = new Result();
                 target.title = m.title.trim();
                 target.contentType = type;
-                groups.add(target);
+                groups.list.add(target);
             }
             if (target.hasSource(source.getId())) continue; // a source listing the same work twice
+            for (String n : names) if (!target.names.contains(n) && target.names.size() < 24) target.names.add(n);
+            groups.index(target, type, names);
             if (target.cover == null && m.cover != null) target.cover = m.cover;
             SourceHit hit = SourceHit.from(m);
             if (hit.sourceId == null) hit.sourceId = source.getId();
             if (hit.sourceName == null) hit.sourceName = source.getName();
             target.hits.add(hit);
-            target.score = Math.max(target.score, query.isEmpty() ? 0 : TitleMatcher.similarity(query, m.title));
+            double best = 0;
+            if (!query.isEmpty()) for (String n : names) best = Math.max(best, TitleMatcher.similarity(query, n));
+            target.score = Math.max(target.score, best);
         }
     }
 
@@ -124,7 +168,13 @@ public class GlobalSearch {
 
     /** Best matches first; among equals, the work carried by more sources comes first. */
     static List<Result> sorted(List<Result> groups) {
-        List<Result> copy = new ArrayList<>(groups);
+        List<Result> copy = new ArrayList<>(groups.size());
+        for (Result g : groups) {
+            Result c = new Result();
+            c.title = g.title; c.cover = g.cover; c.contentType = g.contentType; c.score = g.score;
+            c.hits.addAll(g.hits); c.names.addAll(g.names);
+            copy.add(c);
+        }
         Collections.sort(copy, (a, b) -> {
             int byScore = Double.compare(b.score, a.score);
             if (Math.abs(a.score - b.score) > 0.05) return byScore;

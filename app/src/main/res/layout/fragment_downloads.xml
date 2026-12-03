@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="?android:attr/colorBackground">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp">
+        <ImageButton android:id="@+id/dl_back" android:layout_width="40dp" android:layout_height="40dp"
+            android:src="@drawable/ic_back" android:tint="?android:attr/textColorPrimary"
+            android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Back"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Downloads" android:textSize="20sp" android:textStyle="bold" android:paddingStart="8dp"/>
+        <Button android:id="@+id/dl_clear" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Clear finished" style="@style/Widget.Material3.Button.TextButton"/>
+    </LinearLayout>
+    <com.google.android.material.tabs.TabLayout android:id="@+id/dl_tabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content" app:tabMode="fixed"
+        app:tabIndicatorColor="@color/cf_purple" app:tabSelectedTextColor="@color/cf_purple"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/dl_recycler"
+            android:layout_width="match_parent" android:layout_height="match_parent"/>
+        <TextView android:id="@+id/dl_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:gravity="center" android:padding="32dp" android:alpha="0.6"/>
+    </FrameLayout>
+</LinearLayout>

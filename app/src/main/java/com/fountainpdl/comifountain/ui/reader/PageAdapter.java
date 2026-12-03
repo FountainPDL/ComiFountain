@@ -22,9 +22,10 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
     public interface TapListener { void onTap(float xFraction, float yFraction); }
 
     private List<Page> pages = new ArrayList<>();
-    private boolean grayscale, invert;
+    private boolean grayscale, invert, crop;
     private TapListener tapListener;
 
+    public void setCrop(boolean c) { crop = c; }
     public void setPages(List<Page> p)   { pages = p != null ? p : new ArrayList<>(); notifyDataSetChanged(); }
     public void setFilters(boolean gray, boolean inv) { grayscale = gray; invert = inv; notifyDataSetChanged(); }
     public void setTapListener(TapListener l) { tapListener = l; }
@@ -49,10 +50,11 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         });
         h.error.setOnClickListener(v -> onBindViewHolder(h, h.getBindingAdapterPosition() >= 0 ? h.getBindingAdapterPosition() : pos));
 
-        Glide.with(h.image.getContext())
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> rb = Glide.with(h.image.getContext())
             .load(GlideManager.target(page.getLoadPath(), page.referer))
-            .diskCacheStrategy(DiskCacheStrategy.ALL)
-            .listener(new RequestListener<android.graphics.drawable.Drawable>() {
+            .diskCacheStrategy(DiskCacheStrategy.ALL);
+        if (crop) rb = rb.transform(new CropBordersTransformation());
+        rb.listener(new RequestListener<android.graphics.drawable.Drawable>() {
                 @Override public boolean onLoadFailed(@Nullable GlideException e, Object m,
                         Target<android.graphics.drawable.Drawable> t, boolean f) {
                     h.progress.setVisibility(View.GONE); h.error.setVisibility(View.VISIBLE); return false; }

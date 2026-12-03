@@ -41,6 +41,8 @@ public class ReaderFragment extends Fragment {
     private List<Page> pages = new ArrayList<>();
     private int pendingPage = 0;        // page to show once the (re)loaded pages arrive
     private int currentLogical = 0;     // 0-based page number in reading order
+    private boolean animate = true;
+    private AppPreferences prefs;
     private boolean updatingUi = false; // true while we move the slider/pager ourselves
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -80,11 +82,14 @@ public class ReaderFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         vm = new ViewModelProvider(this).get(ReaderViewModel.class);
-        AppPreferences prefs = AppPreferences.getInstance(requireContext());
+        prefs = AppPreferences.getInstance(requireContext());
+        animate = prefs.isPageAnim();
+        try { binding.getRoot().setBackgroundColor(android.graphics.Color.parseColor(prefs.getBgColor())); }
+        catch (Exception ignored) { }
 
         if (prefs.isKeepScreen())
             requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
+        if (prefs.isFullscreen() && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
 
         String mode = prefs.getReadingMode();
         webtoon  = "webtoon".equals(mode) || "vertical-gaps".equals(mode);
@@ -110,6 +115,7 @@ public class ReaderFragment extends Fragment {
 
         pagerAdapter = new PageAdapter();
         pagerAdapter.setFilters(prefs.isGrayscale(), prefs.isInvert());
+        pagerAdapter.setCrop(prefs.isCropBorders());
         pagerAdapter.setTapListener(this::onPageTap);
 
         binding.readerPager.setOrientation(vertical ? ViewPager2.ORIENTATION_VERTICAL : ViewPager2.ORIENTATION_HORIZONTAL);
@@ -159,7 +165,7 @@ public class ReaderFragment extends Fragment {
         if (pages.isEmpty()) return;
         logical = Math.max(0, Math.min(pages.size() - 1, logical));
         if (webtoon) webtoonLayout.scrollToPositionWithOffset(logical, 0);
-        else binding.readerPager.setCurrentItem(toAdapter(logical), smooth);
+        else binding.readerPager.setCurrentItem(toAdapter(logical), smooth && animate);
     }
 
     // ── Webtoon ───────────────────────────────────────────────────────────────
@@ -170,6 +176,7 @@ public class ReaderFragment extends Fragment {
 
         webtoonAdapter = new WebtoonAdapter();
         webtoonAdapter.setFilters(prefs.isGrayscale(), prefs.isInvert());
+        webtoonAdapter.setCrop(prefs.isCropBorders());
         webtoonAdapter.setGapDp(gapDp);
 
         webtoonLayout = new LinearLayoutManager(requireContext());
@@ -264,7 +271,7 @@ public class ReaderFragment extends Fragment {
             if (c != null) binding.readerChapterTitle.setText(c.displayName());
         });
         vm.usedSource.observe(getViewLifecycleOwner(), name -> {
-            if (name != null) binding.readerChapterSubtitle.setText("Source: " + name);
+            if (name != null) binding.readerChapterSubtitle.setText(name + " · " + modeLabel());
         });
         vm.loading.observe(getViewLifecycleOwner(), loading ->
             binding.readerProgress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
@@ -273,6 +280,26 @@ public class ReaderFragment extends Fragment {
             ToastManager.showLong(requireContext(), err);
             showBars();                 // keep the controls reachable so the user can pick another source
         });
+    }
+
+    private String modeLabel() {
+        switch (prefs.getReadingMode()) {
+            case "ltr": return "Left to right";
+            case "vertical": return "Vertical";
+            case "webtoon": return "Webtoon";
+            case "vertical-gaps": return "Webtoon + gaps";
+            default: return "Right to left";
+        }
+    }
+
+    /** Called by MainActivity for the volume keys; true = handled. */
+    public boolean onVolumeKey(boolean up) {
+        if (prefs == null || !prefs.isVolumeKeys() || pages.isEmpty()) return false;
+        if (webtoon) {
+            int dy = (int) (binding.webtoonRecycler.getHeight() * 0.85f) * (up ? -1 : 1);
+            binding.webtoonRecycler.smoothScrollBy(0, dy);
+        } else if (up) goPrevPage(); else goNextPage();
+        return true;
     }
 
     // ── Chapters ──────────────────────────────────────────────────────────────
@@ -338,7 +365,8 @@ public class ReaderFragment extends Fragment {
                         if (o.sourceId.equals(usedId)) sb.append("▶ ");
                         sb.append(o.name);
                         if (!o.lang.isEmpty()) sb.append("  [").append(o.lang).append("]");
-                        if (!o.availableForChapter) sb.append("  — not available for this chapter");
+                        if (!o.found) sb.append("  — title not found here");
+                        else if (!o.availableForChapter) sb.append("  — not available for this chapter");
                         else if (o.failed) sb.append("  — was unavailable recently");
                         tv.setText(sb);
                         tv.setAlpha(o.availableForChapter ? 1f : 0.45f);
@@ -412,7 +440,8 @@ public class ReaderFragment extends Fragment {
 
     @Override public void onResume() {
         super.onResume();
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
+        if (prefs != null && prefs.isFullscreen() && getActivity() instanceof MainActivity)
+            ((MainActivity) getActivity()).hideSystemBars();
     }
 
     @Override public void onDestroyView() { handler.removeCallbacks(autoHide); super.onDestroyView(); binding = null; }
