@@ -8,8 +8,18 @@ import java.util.List;
 @Dao
 public interface ChapterDao {
 
+    /** REPLACE wipes read state/bookmarks/downloads and cascades into history; only the backup restore uses it. */
     @Insert(onConflict = OnConflictStrategy.REPLACE) void insertChapter(Chapter c);
     @Insert(onConflict = OnConflictStrategy.REPLACE) void insertChapters(List<Chapter> list);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE) long insertIgnore(Chapter c);
+
+    @Query("UPDATE chapters SET title = :title, number = :number, date = :date WHERE id = :id")
+    void updateMeta(String id, String title, float number, long date);
+
+    @Query("SELECT c.* FROM chapters c INNER JOIN chapter_sources s ON s.chapter_id = c.id " +
+           "WHERE c.manga_id = :mangaId AND s.source_id = :sourceId ORDER BY c.number DESC")
+    LiveData<List<Chapter>> getChaptersFromSource(String mangaId, String sourceId);
     @Update void updateChapter(Chapter c);
     @Delete void deleteChapter(Chapter c);
 

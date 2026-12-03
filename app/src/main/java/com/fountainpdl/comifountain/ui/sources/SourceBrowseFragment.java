@@ -26,6 +26,7 @@ public class SourceBrowseFragment extends Fragment {
     private String sourceId;
     private int currentPage = 1;
     private boolean isLoading = false;
+    private boolean endReached = false;
 
     private final MutableLiveData<List<Manga>> results = new MutableLiveData<>(new ArrayList<>());
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
@@ -83,7 +84,7 @@ public class SourceBrowseFragment extends Fragment {
                     int last    = lm.findLastVisibleItemPosition();
                     int total   = lm.getItemCount();
                     if (last >= total - 4) {
-                        loadSource(binding.browseSearch.getQuery().toString(), ++currentPage, false);
+                        loadSource(binding.browseSearch.getQuery().toString(), currentPage + 1, false);
                     }
                 }
             }
@@ -96,45 +97,58 @@ public class SourceBrowseFragment extends Fragment {
     }
 
     private void loadSource(String query, int page, boolean reset) {
-        if (isLoading) return;
+        if (isLoading || (!reset && endReached)) return;
+        if (reset) { endReached = false; currentPage = 1; page = 1; }
         isLoading = true;
         binding.browseProgress.setVisibility(View.VISIBLE);
+        final int reqPage = page;
+        final Source src = SourceManager.getInstance(requireContext()).getById(sourceId);
 
         exec.execute(() -> {
+            List<Manga> found = null; Exception err = null;
             try {
-                Source src = SourceManager.getInstance(requireContext()).getById(sourceId);
-                if (src == null) return;
-                List<Manga> found = (query == null || query.isEmpty())
-                    ? src.browse(page) : src.search(query, page);
-
-                requireActivity().runOnUiThread(() -> {
-                    List<Manga> current = results.getValue();
-                    if (reset || current == null) {
-                        results.setValue(found);
-                    } else {
-                        List<Manga> combined = new ArrayList<>(current);
-                        combined.addAll(found);
-                        results.setValue(combined);
-                    }
-                    binding.browseProgress.setVisibility(View.GONE);
-                    isLoading = false;
-                });
-            } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> {
-                    binding.browseProgress.setVisibility(View.GONE);
-                    isLoading = false;
-                    com.fountainpdl.comifountain.ui.common.ToastManager
-                        .showLong(requireContext(), "Failed: " + e.getMessage());
-                });
-            }
+                if (src == null) throw new Exception("Source unavailable");
+                found = (query == null || query.isEmpty()) ? src.browse(reqPage) : src.search(query, reqPage);
+            } catch (Exception e) { err = e; }
+            final List<Manga> fFound = found; final Exception fErr = err;
+            if (getActivity() == null) return;
+            getActivity().runOnUiThread(() -> {
+                if (binding == null || !isAdded()) return;   // screen closed while loading
+                isLoading = false;
+                binding.browseProgress.setVisibility(View.GONE);
+                if (fErr != null) {
+                    com.fountainpdl.comifountain.ui.common.ToastManager.showLong(requireContext(), "Failed: " + fErr.getMessage());
+                    return;
+                }
+                if (fFound == null || fFound.isEmpty()) { endReached = true; if (reqPage == 1) results.setValue(new ArrayList<>()); return; }
+                currentPage = reqPage;
+                List<Manga> current = results.getValue();
+                if (reqPage == 1 || current == null) {
+                    results.setValue(fFound);
+                } else {
+                    List<Manga> combined = new ArrayList<>(current);
+                    for (Manga m : fFound) { boolean dup = false; for (Manga c : current) if (c.id != null && c.id.equals(m.id)) { dup = true; break; } if (!dup) combined.add(m); }
+                    if (combined.size() == current.size()) endReached = true;   // page repeated: source has no more
+                    results.setValue(combined);
+                }
+            });
         });
     }
 
+    /** Opening from a single source still produces a unified title, so it merges with search results later. */
     private void openDetail(Manga manga) {
-        ((ComiFountainApp) requireActivity().getApplication()).getRepository().saveManga(manga);
-        if (getActivity() instanceof MainActivity)
-            ((MainActivity) getActivity()).pushFragment(
-                MangaDetailFragment.newInstance(manga.id), "detail_" + manga.id);
+        Source src = SourceManager.getInstance(requireContext()).getById(sourceId);
+        String type = src != null ? com.fountainpdl.comifountain.sources.ContentType.normalize(src.getContentType()) : "manga";
+        com.fountainpdl.comifountain.data.MangaRepository repo = ((ComiFountainApp) requireActivity().getApplication()).getRepository();
+        com.fountainpdl.comifountain.data.model.SourceHit hit = com.fountainpdl.comifountain.data.model.SourceHit.from(manga);
+        if (hit.sourceId == null) hit.sourceId = sourceId;
+        repo.run(() -> {
+            String id = repo.ensureUnified(manga.title, type, manga.cover, java.util.Collections.singletonList(hit));
+            if (getActivity() != null) getActivity().runOnUiThread(() -> {
+                if (getActivity() instanceof MainActivity)
+                    ((MainActivity) getActivity()).pushFragment(MangaDetailFragment.newInstance(id), "detail_" + id);
+            });
+        });
     }
 
     @Override public void onDestroyView() { super.onDestroyView(); binding = null; }

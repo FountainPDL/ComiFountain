@@ -6,57 +6,117 @@ import androidx.lifecycle.*;
 import com.fountainpdl.comifountain.ComiFountainApp;
 import com.fountainpdl.comifountain.data.MangaRepository;
 import com.fountainpdl.comifountain.data.model.*;
+import com.fountainpdl.comifountain.search.TitleSourceSync;
 import com.fountainpdl.comifountain.sources.*;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.*;
 
+/** One unified title: its details, merged chapters, and the sources that carry it. */
 public class MangaDetailViewModel extends AndroidViewModel {
-    public enum State { LOADING, READY, ERROR }
 
-    public final MutableLiveData<Manga>         manga     = new MutableLiveData<>();
-    public final MutableLiveData<List<Chapter>> chapters  = new MutableLiveData<>();
-    public final MutableLiveData<State>         state     = new MutableLiveData<>(State.LOADING);
-    public final MutableLiveData<Boolean>       inLibrary = new MutableLiveData<>(false);
-    public final MutableLiveData<String>        error     = new MutableLiveData<>();
+    public final MutableLiveData<Boolean> refreshing = new MutableLiveData<>(false);
+    public final MutableLiveData<String>  message    = new MutableLiveData<>();
+    /** null = all sources merged ("Auto"). */
+    public final MutableLiveData<String>  sourceFilter = new MutableLiveData<>(null);
+
+    public LiveData<Manga> manga;
+    public LiveData<List<Chapter>> chapters;
+    public LiveData<List<MangaSource>> sources;
+    public LiveData<Map<String, Integer>> chapterSourceCounts;
 
     private final MangaRepository repo;
+    private final TitleSourceSync sync;
     private final ExecutorService exec = Executors.newFixedThreadPool(2);
+    private String mangaId;
 
     public MangaDetailViewModel(@NonNull Application app) {
         super(app);
         repo = ((ComiFountainApp) app).getRepository();
+        sync = new TitleSourceSync(app, repo);
     }
 
-    public void load(String mangaId) {
+    public void init(String id) {
+        if (mangaId != null) return;
+        mangaId = id;
+        manga = repo.observeManga(id);
+        sources = repo.observeSources(id);
+        chapters = Transformations.switchMap(sourceFilter, f -> repo.getChapters(id, f));
+        chapterSourceCounts = Transformations.map(repo.observeChapterSourceCounts(id), list -> {
+            Map<String, Integer> m = new HashMap<>();
+            if (list != null) for (ChapterSourceCount c : list) m.put(c.chapterId, c.cnt);
+            return m;
+        });
+        refresh();
+    }
+
+    /** Re-reads details and chapter lists from every source that carries the title. */
+    public void refresh() {
+        if (Boolean.TRUE.equals(refreshing.getValue())) return;
+        refreshing.setValue(true);
         exec.execute(() -> {
             try {
-                String sourceId = mangaId.substring(0, mangaId.indexOf(':'));
-                String rawId    = mangaId.substring(mangaId.indexOf(':') + 1);
-                Source source   = SourceRegistry.getInstance(getApplication()).getById(sourceId);
-                if (source == null) throw new Exception("Unknown source: " + sourceId);
-
-                Manga detail = source.getMangaDetails(rawId);
-                if (detail == null) throw new Exception("Manga not found");
-                detail.id = mangaId;
-                manga.postValue(detail);
-                repo.saveManga(detail);
-
-                List<Chapter> chaps = source.getChapterList(rawId);
-                chapters.postValue(chaps);
-                if (!chaps.isEmpty()) repo.saveChapters(chaps);
-
-                repo.checkIsInLibrary(mangaId, lib -> inLibrary.postValue(lib));
-                state.postValue(State.READY);
+                refreshDetails();
+                int n = sync.refreshChapters(mangaId);
+                if (n == 0 && repo.getChaptersBlocking(mangaId).isEmpty())
+                    message.postValue("No source returned chapters. Try “Find more”.");
             } catch (Exception e) {
-                error.postValue(e.getMessage());
-                state.postValue(State.ERROR);
+                message.postValue("Refresh failed: " + e.getMessage());
+            } finally {
+                refreshing.postValue(false);
             }
         });
     }
 
-    public void toggleLibrary(String mangaId) {
-        Boolean lib = inLibrary.getValue();
-        if (Boolean.TRUE.equals(lib)) { repo.removeFromLibrary(mangaId); inLibrary.postValue(false); }
-        else                          { repo.addToLibrary(mangaId);      inLibrary.postValue(true); }
+    private void refreshDetails() {
+        Manga cur = repo.getMangaBlocking(mangaId);
+        for (MangaSource ms : repo.getSourcesBlocking(mangaId)) {
+            Source s = SourceManager.getInstance(getApplication()).getById(ms.sourceId);
+            if (s == null || ms.rawId == null) continue;
+            try {
+                Manga d = s.getMangaDetails(ms.rawId);
+                if (d == null) continue;
+                boolean thin = cur == null || cur.description == null || cur.description.isEmpty();
+                if (thin) {
+                    d.id = mangaId;
+                    if (cur != null) { d.title = cur.title; d.contentType = cur.contentType; d.titleKey = cur.titleKey; }
+                    repo.upsertMangaBlocking(d);
+                    return;
+                }
+                return;
+            } catch (Exception ignored) { /* try the next source */ }
+        }
     }
+
+    public void findMoreSources() {
+        refreshing.setValue(true);
+        exec.execute(() -> {
+            try {
+                int added = sync.findMoreSources(mangaId);
+                message.postValue(added > 0 ? "Added " + added + " source(s)" : "No additional sources found");
+                if (added > 0) sync.refreshChapters(mangaId);
+            } catch (Exception e) {
+                message.postValue("Search failed: " + e.getMessage());
+            } finally { refreshing.postValue(false); }
+        });
+    }
+
+    /** Choose a source for the whole title (null = Auto). Also remembered as the preferred source. */
+    public void chooseSource(String sourceIdOrNull) {
+        sourceFilter.setValue(sourceIdOrNull);
+        repo.setPreferredSource(mangaId, sourceIdOrNull);
+    }
+
+    public void toggleLibrary() {
+        Manga m = manga == null ? null : manga.getValue();
+        if (m != null && m.inLibrary) repo.removeFromLibrary(mangaId); else repo.addToLibrary(mangaId);
+    }
+
+    public void sourcesOfChapter(String chapterId, MangaRepository.Callback<List<ChapterSource>> cb) {
+        exec.execute(() -> {
+            List<ChapterSource> l = repo.getChapterSourcesBlocking(chapterId);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.onResult(l));
+        });
+    }
+
+    @Override protected void onCleared() { exec.shutdownNow(); }
 }

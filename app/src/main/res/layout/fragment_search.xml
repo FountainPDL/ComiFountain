@@ -1,26 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="?android:attr/colorBackground">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:padding="8dp">
-
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp"
+            android:src="@drawable/cf_icon" android:contentDescription="ComiFountain"/>
         <androidx.appcompat.widget.SearchView
             android:id="@+id/search_view"
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1"/>
-
-        <Button android:id="@+id/source_picker_btn"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="AllManga" style="@style/Widget.Material3.Button.TextButton"/>
-
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            app:queryHint="Search every source at once" xmlns:app="http://schemas.android.com/apk/res-auto"
+            app:iconifiedByDefault="false"/>
     </LinearLayout>
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none">
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/type_chips"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingHorizontal="8dp" app:singleSelection="true" app:selectionRequired="true"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
+            <com.google.android.material.chip.Chip android:id="@+id/chip_all" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="All" android:checked="true"/>
+            <com.google.android.material.chip.Chip android:id="@+id/chip_manga" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Manga"/>
+            <com.google.android.material.chip.Chip android:id="@+id/chip_gallery" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Galleries" android:visibility="gone"/>
+            <com.google.android.material.chip.Chip android:id="@+id/chip_novel" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Novels"/>
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
 
     <ProgressBar android:id="@+id/progress_bar"
         android:layout_width="match_parent" android:layout_height="4dp"
         android:indeterminate="true" android:visibility="gone"
         style="@style/Widget.Material3.LinearProgressIndicator"/>
+
+    <TextView android:id="@+id/status_line"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="12dp" android:paddingVertical="4dp"
+        android:textSize="12sp" android:alpha="0.6"/>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/search_recycler"
@@ -29,12 +49,7 @@
 
     <TextView
         android:id="@+id/empty_search"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="No results found"
-        android:gravity="center"
-        android:padding="32dp"
-        android:visibility="gone"
-        android:alpha="0.6"/>
-
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="No results found" android:gravity="center"
+        android:padding="32dp" android:visibility="gone" android:alpha="0.6"/>
 </LinearLayout>

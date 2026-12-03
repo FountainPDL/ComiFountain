@@ -25,6 +25,7 @@ public class CustomUrlSource implements Source {
     @Override public String getLang()      { return config.lang; }
     @Override public String getBaseUrl()   { return config.baseUrl; }
     @Override public int    getIconResId() { return R.drawable.ic_source_generic; }
+    @Override public boolean isNsfw()      { return config.nsfw; }
 
     @Override
     public List<Manga> browse(int page) throws Exception {

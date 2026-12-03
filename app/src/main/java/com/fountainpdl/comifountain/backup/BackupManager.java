@@ -14,14 +14,14 @@ import java.util.*;
  *
  * Backup format:
  * {
- *   "version": 2,
+ *   "version": 3,
  *   "backupManga": [ { manga fields + chapters + categories } ],
  *   "backupCategories": [ { name, order } ]
  * }
  */
 public class BackupManager {
 
-    private static final int BACKUP_VERSION = 2;
+    private static final int BACKUP_VERSION = 3;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private final Context context;
@@ -54,9 +54,6 @@ public class BackupManager {
 
                 // Library manga + chapters
                 JsonArray mangaArray = new JsonArray();
-                List<Manga> library = db.mangaDao().getLibraryManga().getValue();
-                // getLibraryManga() returns LiveData — query synchronously for backup
-                // Use a blocking approach via the executor
                 List<Manga> allManga = getLibrarySync();
                 for (Manga m : allManga) {
                     JsonObject mo = GSON.toJsonTree(m).getAsJsonObject();
@@ -65,6 +62,14 @@ public class BackupManager {
                         chapArr.add(GSON.toJsonTree(c));
                     }
                     mo.add("chapters", chapArr);
+                    // v3: which sources carry the title / each chapter (streaming-style unified titles)
+                    JsonArray srcArr = new JsonArray();
+                    for (MangaSource ms : db.mangaSourceDao().getForManga(m.id)) srcArr.add(GSON.toJsonTree(ms));
+                    mo.add("sources", srcArr);
+                    JsonArray csArr = new JsonArray();
+                    for (Chapter c : db.chapterDao().getChaptersForMangaSync(m.id))
+                        for (ChapterSource cs : db.chapterSourceDao().getForChapter(c.id)) csArr.add(GSON.toJsonTree(cs));
+                    mo.add("chapterSources", csArr);
                     mangaArray.add(mo);
                 }
                 root.add("backupManga", mangaArray);
@@ -106,21 +111,28 @@ public class BackupManager {
                     }
                 }
 
-                // Restore manga + chapters
+                // Restore manga + chapters. Merge-safe: never REPLACE (that would cascade-delete existing chapters
+                // and read state); existing rows are kept and only gain what the backup knows.
                 int count = 0;
                 if (root.has("backupManga")) {
                     for (JsonElement me : root.getAsJsonArray("backupManga")) {
                         Manga m = GSON.fromJson(me, Manga.class);
-                        m.inLibrary = true;
-                        db.mangaDao().insertManga(m);
+                        db.mangaDao().insertIgnore(m);
+                        db.mangaDao().addToLibrary(m.id, m.addedDate > 0 ? m.addedDate : System.currentTimeMillis());
                         JsonObject mo = me.getAsJsonObject();
                         if (mo.has("chapters")) {
-                            List<Chapter> chapters = new ArrayList<>();
                             for (JsonElement ce : mo.getAsJsonArray("chapters")) {
-                                chapters.add(GSON.fromJson(ce, Chapter.class));
+                                Chapter c = GSON.fromJson(ce, Chapter.class);
+                                db.chapterDao().insertIgnore(c);
+                                if (c.isRead) db.chapterDao().markRead(c.id);
                             }
-                            db.chapterDao().insertChapters(chapters);
                         }
+                        if (mo.has("sources"))
+                            for (JsonElement se : mo.getAsJsonArray("sources"))
+                                db.mangaSourceDao().insertIgnore(GSON.fromJson(se, MangaSource.class));
+                        if (mo.has("chapterSources"))
+                            for (JsonElement se : mo.getAsJsonArray("chapterSources"))
+                                db.chapterSourceDao().insertIgnore(GSON.fromJson(se, ChapterSource.class));
                         count++;
                     }
                 }

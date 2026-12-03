@@ -11,6 +11,7 @@ public class Page {
     public int    index;        // 0-based; sort by this
     public String url;          // Remote image URL
     public String localPath;    // Non-null when downloaded (absolute file or content URI)
+    public String referer;      // Site the image must be requested "from" (hot-link protection); set by ChapterResolver
     public PageState state;
 
     public enum PageState { WAITING, LOADING, READY, ERROR }

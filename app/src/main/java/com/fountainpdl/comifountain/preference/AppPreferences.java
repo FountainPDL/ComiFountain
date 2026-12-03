@@ -43,6 +43,7 @@ public class AppPreferences {
     public static final String KEY_SHOW_18_PLUS    = "show_18_plus";
     public static final String KEY_DEFAULT_SOURCE  = "default_source";
     public static final String KEY_LOCAL_URI       = "local_source_uri";
+    public static final String KEY_DISABLED_SOURCES = "disabled_sources";
     // Updates
     public static final String KEY_AUTO_UPDATE     = "auto_update_library";
     public static final String KEY_UPDATE_INTERVAL = "update_interval_hours";
@@ -95,6 +96,14 @@ public class AppPreferences {
     public boolean isShow18Plus()       { return p.getBoolean(KEY_SHOW_18_PLUS, false); }
     public String  getDefaultSource()   { return p.getString(KEY_DEFAULT_SOURCE, "allanime"); }
     public String  getLocalUri()        { return p.getString(KEY_LOCAL_URI, null); }
+    public java.util.Set<String> getDisabledSources() {
+        return new java.util.HashSet<>(p.getStringSet(KEY_DISABLED_SOURCES, new java.util.HashSet<>()));
+    }
+    public void setSourceEnabled(String id, boolean enabled) {
+        java.util.Set<String> off = getDisabledSources();
+        if (enabled) off.remove(id); else off.add(id);
+        p.edit().putStringSet(KEY_DISABLED_SOURCES, off).apply();
+    }
     // Updates
     public boolean isAutoUpdate()       { return p.getBoolean(KEY_AUTO_UPDATE, false); }
     public int     getUpdateInterval()  { return p.getInt(KEY_UPDATE_INTERVAL, 12); }

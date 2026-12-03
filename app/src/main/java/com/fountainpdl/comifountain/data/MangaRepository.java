@@ -4,70 +4,179 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 import com.fountainpdl.comifountain.data.db.*;
 import com.fountainpdl.comifountain.data.model.*;
+import com.fountainpdl.comifountain.util.ChapterKey;
+import com.fountainpdl.comifountain.util.TitleMatcher;
 import com.google.gson.Gson;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * The only write path to Room.
+ *
+ * Rules that keep user data safe:
+ *  - never use REPLACE for manga/chapters (it deletes the row first and the foreign keys cascade, which wiped
+ *    read state, bookmarks, downloads and history on every re-fetch); insert-if-missing, then update metadata only;
+ *  - read state belongs to the merged (unified) chapter, so it is shared by every source that carries it.
+ */
 public class MangaRepository {
 
-    private final MangaDao    mangaDao;
-    private final ChapterDao  chapterDao;
-    private final CategoryDao categoryDao;
-    private final HistoryDao  historyDao;
+    private final AppDatabase     db;
+    private final MangaDao        mangaDao;
+    private final ChapterDao      chapterDao;
+    private final CategoryDao     categoryDao;
+    private final HistoryDao      historyDao;
+    private final MangaSourceDao  mangaSourceDao;
+    private final ChapterSourceDao chapterSourceDao;
     private final ExecutorService exec = Executors.newFixedThreadPool(4);
     private static final Gson GSON = new Gson();
 
     public MangaRepository(Context context) {
-        AppDatabase db = AppDatabase.getInstance(context);
-        mangaDao    = db.mangaDao();
-        chapterDao  = db.chapterDao();
-        categoryDao = db.categoryDao();
-        historyDao  = db.historyDao();
+        db               = AppDatabase.getInstance(context);
+        mangaDao         = db.mangaDao();
+        chapterDao       = db.chapterDao();
+        categoryDao      = db.categoryDao();
+        historyDao       = db.historyDao();
+        mangaSourceDao   = db.mangaSourceDao();
+        chapterSourceDao = db.chapterSourceDao();
     }
+
+    /** Runs work on the repository's background pool. */
+    public void run(Runnable r) { exec.execute(r); }
 
     // ── Library ───────────────────────────────────────────────────────────────
 
     public LiveData<List<Manga>> getLibraryManga()                      { return mangaDao.getLibraryManga(); }
     public LiveData<List<Manga>> getLibraryMangaByCategory(String cat) { return mangaDao.getLibraryByCategory(cat); }
+    public LiveData<List<Manga>> getLibraryByType(String type)         { return mangaDao.getLibraryByType(type); }
     public LiveData<List<Manga>> getMangaWithUpdates()                  { return mangaDao.getMangaWithUpdates(); }
     public LiveData<Integer>     getUpdatesBadgeCount()                 { return mangaDao.getUpdatesBadgeCount(); }
     public LiveData<Manga>       observeManga(String id)                { return mangaDao.observeMangaById(id); }
 
+    /** Blocking — call off the main thread. */
+    public Manga getMangaBlocking(String id)        { return mangaDao.getMangaById(id); }
+    public List<Manga> getLibraryBlocking()         { return mangaDao.getLibraryMangaSync(); }
+
     /**
-     * Save manga from network — PRESERVES inLibrary flag from DB.
-     * This is the critical fix: never overwrite inLibrary with false on re-fetch.
+     * Save manga from the network. Inserts the row if it is new; otherwise only refreshes metadata, so the
+     * library flag, categories, progress and (via the cascade) chapters/history are never touched.
      */
-    public void saveManga(Manga m) {
-        exec.execute(() -> {
-            // Check if already in library before replacing
+    public void saveManga(Manga m) { exec.execute(() -> upsertMangaBlocking(m)); }
+
+    public void saveMangaList(List<Manga> list) {
+        exec.execute(() -> { for (Manga m : list) upsertMangaBlocking(m); });
+    }
+
+    /** Blocking upsert used by the repository and by callers that must have the row before inserting chapters. */
+    public void upsertMangaBlocking(Manga m) {
+        if (m == null || m.id == null || m.id.isEmpty()) return;
+        db.runInTransaction(() -> {
             Manga existing = mangaDao.getMangaById(m.id);
-            if (existing != null) {
-                m.inLibrary   = existing.inLibrary;
-                m.addedDate   = existing.addedDate;
-                m.categories  = existing.categories;
-                m.lastRead    = existing.lastRead;
-                m.progress    = existing.progress;
+            if (existing == null) {
+                if (m.titleKey == null && m.title != null) m.titleKey = TitleMatcher.key(m.title);
+                mangaDao.insertIgnore(m);
+            } else {
+                mergeMeta(existing, m);
             }
-            mangaDao.insertManga(m);
+            return null;
         });
     }
 
-    public void saveMangaList(List<Manga> list) {
-        exec.execute(() -> {
-            for (Manga m : list) {
-                Manga existing = mangaDao.getMangaById(m.id);
-                if (existing != null) {
-                    m.inLibrary  = existing.inLibrary;
-                    m.addedDate  = existing.addedDate;
-                    m.categories = existing.categories;
-                }
-            }
-            mangaDao.insertAll(list);
-        });
+    /** Fill gaps from the new data; unified titles never let a later source overwrite what is already known. */
+    private void mergeMeta(Manga existing, Manga in) {
+        boolean unified = existing.isUnified();
+        String title  = pick(existing.title,       in.title,       !unified);
+        String cover  = pick(existing.cover,       in.cover,       !unified);
+        String desc   = pick(existing.description, in.description, !unified);
+        String author = pick(existing.author,      in.author,      !unified);
+        String status = pick(existing.status,      in.status,      !unified);
+        String url    = pick(existing.url,         in.url,         !unified);
+        List<String> genres = (existing.genres == null || existing.genres.isEmpty()
+                               || (!unified && in.genres != null && !in.genres.isEmpty())) && in.genres != null
+            ? in.genres : existing.genres;
+        String sid  = unified ? existing.sourceId   : (in.sourceId   != null ? in.sourceId   : existing.sourceId);
+        String sname = unified ? existing.sourceName : (in.sourceName != null ? in.sourceName : existing.sourceName);
+        mangaDao.updateMeta(existing.id, title, cover, desc, author, genres, status, url, sid, sname);
+    }
+
+    private static String pick(String old, String incoming, boolean preferIncoming) {
+        boolean oldEmpty = old == null || old.isEmpty() || "unknown".equalsIgnoreCase(old);
+        boolean inEmpty  = incoming == null || incoming.isEmpty();
+        if (inEmpty) return old;
+        if (oldEmpty || preferIncoming) return incoming;
+        return old;
     }
 
     public void updateManga(Manga m) { exec.execute(() -> mangaDao.updateManga(m)); }
+
+    // ── Unified titles (one entry, many sources) ──────────────────────────────
+
+    /**
+     * Finds or creates the unified title for these hits and attaches every hit as a source.
+     * The same work reached through different sources or spellings resolves to the same id, which is
+     * what keeps the library free of duplicates. Blocking — call off the main thread.
+     */
+    public String ensureUnified(String title, String contentType, String cover, List<SourceHit> hits) {
+        if (hits == null || hits.isEmpty()) throw new IllegalArgumentException("no sources for " + title);
+        final String type = contentType == null || contentType.isEmpty() ? "manga" : contentType;
+        return db.runInTransaction(() -> {
+            String id = null;
+            for (Manga c : mangaDao.getUnifiedTitles()) {
+                String ct = c.contentType == null || c.contentType.isEmpty() ? "manga" : c.contentType;
+                if (ct.equals(type) && TitleMatcher.sameTitle(title, c.title)) { id = c.id; break; }
+            }
+            if (id == null) id = TitleMatcher.unifiedId(title, type);
+
+            if (mangaDao.getMangaById(id) == null) {
+                SourceHit first = hits.get(0);
+                Manga m = new Manga(id, title, cover, first.sourceId, first.sourceName);
+                m.titleKey = TitleMatcher.key(title);
+                m.contentType = type;
+                m.url = first.url;
+                mangaDao.insertIgnore(m);
+            } else {
+                Manga ex = mangaDao.getMangaById(id);
+                if ((ex.cover == null || ex.cover.isEmpty()) && cover != null) {
+                    mangaDao.updateMeta(ex.id, ex.title, cover, ex.description, ex.author,
+                        ex.genres, ex.status, ex.url, ex.sourceId, ex.sourceName);
+                }
+            }
+            int priority = mangaSourceDao.getForManga(id).size();
+            for (SourceHit h : hits) attachSource(id, h, priority++);
+            return id;
+        });
+    }
+
+    /** Adds (or refreshes) one source of a title. Blocking. */
+    public void attachSource(String mangaId, SourceHit h, int priority) {
+        if (h == null || h.sourceId == null) return;
+        MangaSource ms = new MangaSource();
+        ms.mangaId = mangaId; ms.sourceId = h.sourceId;
+        ms.rawId = h.rawId; ms.url = h.url; ms.sourceTitle = h.title; ms.cover = h.cover;
+        ms.priority = priority;
+        if (mangaSourceDao.insertIgnore(ms) == -1L)
+            mangaSourceDao.updateInfo(mangaId, h.sourceId, h.rawId, h.url, h.title, h.cover);
+    }
+
+    public List<MangaSource> getSourcesBlocking(String mangaId) { return mangaSourceDao.getForManga(mangaId); }
+    public LiveData<List<MangaSource>> observeSources(String mangaId) { return mangaSourceDao.observeForManga(mangaId); }
+    public void markSourceFailed(String mangaId, String sourceId) {
+        mangaSourceDao.markFailed(mangaId, sourceId, System.currentTimeMillis());
+    }
+    public void setPreferredSource(String mangaId, String sourceIdOrNull) {
+        exec.execute(() -> mangaDao.setPreferredSource(mangaId, sourceIdOrNull));
+    }
+
+    public List<ChapterSource> getChapterSourcesBlocking(String chapterId) {
+        return chapterSourceDao.getForChapter(chapterId);
+    }
+    public LiveData<List<ChapterSourceCount>> observeChapterSourceCounts(String mangaId) {
+        return chapterSourceDao.observeCounts(mangaId);
+    }
+    public Chapter getChapterBlocking(String chapterId) { return chapterDao.getChapterById(chapterId); }
+    public List<Chapter> getChaptersBlocking(String mangaId) { return chapterDao.getChaptersForMangaSync(mangaId); }
 
     // ── Library management ────────────────────────────────────────────────────
 
@@ -92,12 +201,52 @@ public class MangaRepository {
     public LiveData<List<Chapter>> getChaptersForManga(String id) {
         return chapterDao.getChaptersForManga(id);
     }
-    public void saveChapters(List<Chapter> chapters) {
-        exec.execute(() -> {
-            chapterDao.insertChapters(chapters);
-            if (!chapters.isEmpty()) syncChapterStats(chapters.get(0).mangaId);
+
+    /** Chapters of a title, optionally only those a given source carries. */
+    public LiveData<List<Chapter>> getChapters(String mangaId, String sourceIdOrNull) {
+        return sourceIdOrNull == null
+            ? chapterDao.getChaptersForManga(mangaId)
+            : chapterDao.getChaptersFromSource(mangaId, sourceIdOrNull);
+    }
+
+    /**
+     * Merge one source's chapter list into the title. Chapters with the same number from different sources
+     * become ONE chapter row (read state shared) with one chapter_sources row per source. Existing rows keep
+     * is_read / bookmark / download / page progress. Blocking.
+     */
+    public void syncChapters(String mangaId, String sourceId, List<Chapter> fromSource) {
+        db.runInTransaction(() -> {
+            boolean unified = mangaId.startsWith(Manga.UNIFIED_PREFIX);
+            Set<String> seen = new HashSet<>();
+            for (Chapter c : fromSource) {
+                String cid = unified ? mangaId + "#" + ChapterKey.of(c) : c.id;
+                Chapter ex = chapterDao.getChapterById(cid);
+                if (ex == null) {
+                    Chapter nc = new Chapter(cid, mangaId, sourceId, c.title, c.number, c.date);
+                    nc.index = c.index;
+                    chapterDao.insertIgnore(nc);
+                } else {
+                    String title  = (ex.title == null || ex.title.isEmpty()) ? c.title : ex.title;
+                    float  number = ex.number > 0f ? ex.number : c.number;
+                    chapterDao.updateMeta(cid, title, number, Math.max(ex.date, c.date));
+                }
+                if (!seen.add(cid)) continue; // same number twice in one source: first one wins
+                ChapterSource cs = new ChapterSource(cid, sourceId, c.getRawId(), c.title, c.date);
+                if (chapterSourceDao.insertIgnore(cs) == -1L)
+                    chapterSourceDao.update(cid, sourceId, c.getRawId(), c.title, c.date);
+            }
+            mangaSourceDao.updateSync(mangaId, sourceId, seen.size(), System.currentTimeMillis(), false);
+            syncChapterStats(mangaId);
+            return null;
         });
     }
+
+    /** Kept for older call sites; same merge rules. */
+    public void saveChapters(List<Chapter> chapters) {
+        if (chapters == null || chapters.isEmpty()) return;
+        exec.execute(() -> syncChapters(chapters.get(0).mangaId, chapters.get(0).sourceId, chapters));
+    }
+
     public void getFirstUnreadChapter(String id, Callback<Chapter> cb) {
         exec.execute(() -> cb.onResult(chapterDao.getFirstUnreadChapter(id)));
     }

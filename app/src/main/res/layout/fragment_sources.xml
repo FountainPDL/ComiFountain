@@ -24,10 +24,19 @@
     <LinearLayout android:id="@+id/browse_panel_container"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:orientation="vertical">
-        <Button android:id="@+id/pick_folder_btn"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_margin="12dp" android:text="📁  Set Local Folder"
-            style="@style/Widget.Material3.Button.OutlinedButton"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+            <ImageView android:layout_width="40dp" android:layout_height="40dp"
+                android:src="@drawable/cf_icon" android:contentDescription="ComiFountain"/>
+            <Button android:id="@+id/manage_sources_btn"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="Manage sources"
+                style="@style/Widget.Material3.Button.TonalButton"/>
+            <Button android:id="@+id/pick_folder_btn"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="📁 Local"
+                style="@style/Widget.Material3.Button.OutlinedButton"/>
+        </LinearLayout>
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/browse_recycler"
             android:layout_width="match_parent" android:layout_height="0dp"
             android:layout_weight="1" android:padding="8dp" android:clipToPadding="false"/>

@@ -32,7 +32,17 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setupNav();
-        if (saved == null) showFragment(TAG_LIBRARY);
+        if (saved == null) { showFragment(TAG_LIBRARY); autoUpdateLibrary(); }
+    }
+
+    /** At most every 6 hours, refresh all library titles in the background. */
+    private void autoUpdateLibrary() {
+        android.content.SharedPreferences sp = getSharedPreferences("cf_meta", MODE_PRIVATE);
+        long last = sp.getLong("last_library_update", 0);
+        if (System.currentTimeMillis() - last < 6L * 60 * 60 * 1000) return;
+        sp.edit().putLong("last_library_update", System.currentTimeMillis()).apply();
+        new com.fountainpdl.comifountain.search.LibraryUpdater(this,
+            ((ComiFountainApp) getApplication()).getRepository()).run(null);
     }
 
     private void setupNav() {

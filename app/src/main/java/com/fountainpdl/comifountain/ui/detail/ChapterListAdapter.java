@@ -16,7 +16,10 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.VH> {
-    public interface Listener { void onRead(Chapter c); void onDownload(Chapter c); }
+    public interface Listener { void onRead(Chapter c); void onDownload(Chapter c); default void onPickSource(Chapter c) {} }
+
+    private java.util.Map<String, Integer> sourceCounts = new java.util.HashMap<>();
+    public void setSourceCounts(java.util.Map<String, Integer> m) { sourceCounts = m; notifyDataSetChanged(); }
 
     private final Listener listener;
     private static final SimpleDateFormat FMT = new SimpleDateFormat("MMM dd, yyyy", Locale.US);
@@ -36,15 +39,20 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         h.date.setText(c.date > 0 ? FMT.format(new Date(c.date)) : "");
         h.bookmark.setVisibility(c.bookmarked ? View.VISIBLE : View.GONE);
         h.downloaded.setVisibility(c.isDownloaded() ? View.VISIBLE : View.GONE);
+        Integer n = sourceCounts.get(c.id);
+        h.sources.setVisibility(n != null && n > 1 ? View.VISIBLE : View.GONE);
+        if (n != null) h.sources.setText(n + " sources · hold to choose");
         h.itemView.setOnClickListener(v -> listener.onRead(c));
+        h.itemView.setOnLongClickListener(v -> { listener.onPickSource(c); return true; });
         h.downloadBtn.setOnClickListener(v -> listener.onDownload(c));
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView title, date; ImageButton downloadBtn; View bookmark, downloaded;
+        TextView title, date, sources; ImageButton downloadBtn; View bookmark, downloaded;
         VH(View v) { super(v);
             title       = v.findViewById(R.id.chapter_title);
             date        = v.findViewById(R.id.chapter_date);
+            sources     = v.findViewById(R.id.chapter_sources);
             downloadBtn = v.findViewById(R.id.chapter_download_btn);
             bookmark    = v.findViewById(R.id.chapter_bookmark_icon);
             downloaded  = v.findViewById(R.id.chapter_download_icon); }

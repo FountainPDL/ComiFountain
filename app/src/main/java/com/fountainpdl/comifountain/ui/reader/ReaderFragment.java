@@ -17,6 +17,7 @@ public class ReaderFragment extends Fragment {
 
     private static final String ARG_MANGA   = "manga_id";
     private static final String ARG_CHAPTER = "chapter_id";
+    private static final String ARG_SOURCE  = "source_id";
 
     private FragmentReaderBinding binding;
     private ReaderViewModel vm;
@@ -24,11 +25,18 @@ public class ReaderFragment extends Fragment {
     private WebtoonAdapter webtoonAdapter;
     private boolean barsVisible = false; // start hidden
     private boolean isWebtoon   = false;
-    private String  mangaId, chapterId;
+    private String  mangaId, chapterId, forcedSource;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable autoHide = () -> { if (binding != null && barsVisible) hideBars(); };
 
     public static ReaderFragment newInstance(String mangaId, String chapterId) {
+        return newInstance(mangaId, chapterId, null);
+    }
+
+    public static ReaderFragment newInstance(String mangaId, String chapterId, @Nullable String forcedSource) {
         ReaderFragment f = new ReaderFragment();
         Bundle b = new Bundle();
+        if (forcedSource != null) b.putString(ARG_SOURCE, forcedSource);
         b.putString(ARG_MANGA, mangaId);
         b.putString(ARG_CHAPTER, chapterId);
         f.setArguments(b);
@@ -40,6 +48,7 @@ public class ReaderFragment extends Fragment {
         if (getArguments() != null) {
             mangaId   = getArguments().getString(ARG_MANGA);
             chapterId = getArguments().getString(ARG_CHAPTER);
+            forcedSource = getArguments().getString(ARG_SOURCE);
         }
     }
 
@@ -74,7 +83,7 @@ public class ReaderFragment extends Fragment {
         setupControls();
         observeViewModel();
 
-        vm.load(mangaId, chapterId);
+        vm.load(mangaId, chapterId, forcedSource);
     }
 
     private void setupPager(AppPreferences prefs, String mode) {
@@ -155,6 +164,16 @@ public class ReaderFragment extends Fragment {
 
     private void setupControls() {
         binding.readerBackBtn.setOnClickListener(v -> requireActivity().onBackPressed());
+        binding.readerChapterPill.setOnClickListener(v -> openChapterSheet());
+        binding.readerSettingsBtn.setOnClickListener(v -> {
+            ReaderSettingsSheet sheet = ReaderSettingsSheet.newInstance();
+            // reading mode / filters are applied at setup time, so rebuild this screen when something changes
+            sheet.setCb(() -> {
+                if (!isAdded()) return;
+                getParentFragmentManager().beginTransaction().detach(this).attach(this).commit();
+            });
+            sheet.show(getChildFragmentManager(), "reader_settings");
+        });
         binding.pageSlider.addOnChangeListener((s, val, fromUser) -> {
             if (!fromUser) return;
             if (isWebtoon) {
@@ -181,6 +200,16 @@ public class ReaderFragment extends Fragment {
             }
         });
 
+        vm.chapter.observe(getViewLifecycleOwner(), c -> {
+            if (c != null) binding.readerChapterTitle.setText(c.displayName());
+        });
+        vm.usedSource.observe(getViewLifecycleOwner(), name -> {
+            if (name == null) return;
+            binding.readerChapterSubtitle.setText("via " + name);
+            if (forcedSource == null || !name.equalsIgnoreCase(forcedSource))
+                com.fountainpdl.comifountain.ui.common.ToastManager.show(requireContext(), "Source: " + name);
+        });
+
         vm.loading.observe(getViewLifecycleOwner(), loading ->
             binding.readerProgress.setVisibility(
                 Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
@@ -202,14 +231,35 @@ public class ReaderFragment extends Fragment {
 
     private void hideBars() {
         barsVisible = false;
+        handler.removeCallbacks(autoHide);
         binding.readerTopBar.animate().alpha(0).setDuration(180)
             .withEndAction(() -> binding.readerTopBar.setVisibility(View.GONE)).start();
         binding.readerBottomBar.animate().alpha(0).setDuration(180)
             .withEndAction(() -> binding.readerBottomBar.setVisibility(View.GONE)).start();
     }
 
+    private void openChapterSheet() {
+        java.util.List<com.fountainpdl.comifountain.data.model.Chapter> list = vm.chapterList.getValue();
+        if (list == null || list.isEmpty()) return;
+        int cur = 0;
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id.equals(vm.getChapterId())) { cur = i; break; }
+        ChapterListSheet sheet = ChapterListSheet.newInstance();
+        sheet.setData(list, cur, (c, i) -> switchChapter(c));
+        sheet.show(getChildFragmentManager(), "chapters");
+    }
+
+    private void switchChapter(com.fountainpdl.comifountain.data.model.Chapter c) {
+        chapterId = c.id;
+        if (isWebtoon) webtoonAdapter.setPages(new java.util.ArrayList<>());
+        else pagerAdapter.setPages(new java.util.ArrayList<>());
+        binding.readerChapterTitle.setText(c.displayName());
+        vm.load(mangaId, c.id, forcedSource);
+    }
+
     private void showBars() {
         barsVisible = true;
+        handler.removeCallbacks(autoHide);
+        handler.postDelayed(autoHide, 4000);
         binding.readerTopBar.setVisibility(View.VISIBLE);
         binding.readerTopBar.animate().alpha(1).setDuration(180).start();
         binding.readerBottomBar.setVisibility(View.VISIBLE);
@@ -225,5 +275,5 @@ public class ReaderFragment extends Fragment {
             android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
+    @Override public void onDestroyView() { handler.removeCallbacks(autoHide); super.onDestroyView(); binding = null; }
 }

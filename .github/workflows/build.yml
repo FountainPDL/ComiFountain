@@ -2,9 +2,8 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -18,15 +17,16 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
 
+      # gradle-wrapper.jar is not committed, so use the Gradle that setup-gradle installs
+      # (8.11.1 is the version AGP 8.7.3 needs; the old wrapper pinned 8.4 and could not build).
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
