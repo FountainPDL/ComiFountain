@@ -1,25 +1,31 @@
 package com.fountainpdl.comifountain.ui.settings;
-import android.widget.*;
+
+import android.widget.LinearLayout;
 import com.fountainpdl.comifountain.preference.AppPreferences;
 
 public class SettingsLibraryFragment extends BaseSettingsSubFragment {
     @Override protected String getTitle() { return "Library"; }
+
     @Override protected void buildContent(LinearLayout c) {
-        AppPreferences p = AppPreferences.getInstance(requireContext());
-        addHeader(c, "DISPLAY");
-        addSwitch(c, "Show unread badge",     null, p.isShowUnread(),     (b,ch) -> {});
-        addSwitch(c, "Show downloaded badge", null, p.isShowDownloaded(), (b,ch) -> {});
-        addSwitch(c, "Compact grid",          null, p.isLibCompact(),     (b,ch) -> p.setLibCompact(ch));
-        addHeader(c, "UPDATES");
-        addSwitch(c, "Auto-update library",   null, p.isAutoUpdate(), (b,ch) -> p.setAutoUpdate(ch));
-        addPicker(c, "Update interval", p.getUpdateInterval() + " hours", v ->
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Interval")
-                .setItems(new String[]{"6 h","12 h","24 h","48 h"},
-                    (d,w) -> p.setUpdateInterval(new int[]{6,12,24,48}[w])).show());
-        addHeader(c, "CONTENT");
-        addSwitch(c, "Show 18+ content",
-            "Show adult manga from supported sources",
-            p.isShow18Plus(), (b,ch) -> p.setShow18Plus(ch));
+        android.content.Context ctx = requireContext();
+        AppPreferences p = AppPreferences.getInstance(ctx);
+
+        LinearLayout display = SettingsKit.section(ctx, c, "Display");
+        SettingsKit.choice(ctx, display, "Layout", new String[]{"Grid", "List"}, new String[]{"grid", "list"},
+            p::getLibDisplay, p::setLibDisplay, null);
+        SettingsKit.choice(ctx, display, "Grid columns", new String[]{"2", "3", "4"}, new String[]{"2", "3", "4"},
+            () -> String.valueOf(p.getLibraryCols()), v -> p.setLibraryCols(Integer.parseInt(v)), null);
+        SettingsKit.toggle(ctx, display, "Compact cards", null, p.isLibCompact(), p::setLibCompact);
+        SettingsKit.toggle(ctx, display, "Unread badge", null, p.isShowUnread(), p::setShowUnread);
+        SettingsKit.toggle(ctx, display, "Downloaded badge", null, p.isShowDownloaded(), p::setShowDownloaded);
+
+        LinearLayout upd = SettingsKit.section(ctx, c, "Updates");
+        SettingsKit.toggle(ctx, upd, "Auto-update library", "Check for new chapters when the app opens", p.isAutoUpdate(), p::setAutoUpdate);
+        SettingsKit.choice(ctx, upd, "Update interval", new String[]{"6 hours", "12 hours", "24 hours", "48 hours"},
+            new String[]{"6", "12", "24", "48"},
+            () -> String.valueOf(p.getUpdateInterval()), v -> p.setUpdateInterval(Integer.parseInt(v)), null);
+
+        LinearLayout content = SettingsKit.section(ctx, c, "Content");
+        SettingsKit.toggle(ctx, content, "Show 18+ content", "Adult manga, galleries and sources", p.isShow18Plus(), p::setShow18Plus);
     }
 }

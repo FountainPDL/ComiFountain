@@ -8,6 +8,7 @@ public class SourceHit {
     public String title;
     public String cover;
     public String url;
+    public java.util.List<String> altTitles = new java.util.ArrayList<>();
 
     public SourceHit() {}
 
@@ -19,6 +20,8 @@ public class SourceHit {
     /** Builds a hit from a Manga returned by Source.search/browse/getMangaDetails. */
     public static SourceHit from(Manga m) {
         String raw = m.getRawId();
-        return new SourceHit(m.sourceId, m.sourceName, raw, m.title, m.cover, m.url);
+        SourceHit h = new SourceHit(m.sourceId, m.sourceName, raw, m.title, m.cover, m.url);
+        if (m.altTitleList != null) h.altTitles.addAll(m.altTitleList);
+        return h;
     }
 }

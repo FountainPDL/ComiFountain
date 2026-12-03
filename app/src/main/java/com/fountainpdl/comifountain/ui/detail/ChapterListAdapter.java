@@ -5,7 +5,7 @@ import androidx.annotation.NonNull;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
@@ -21,6 +21,18 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
     private java.util.Map<String, Integer> sourceCounts = new java.util.HashMap<>();
     public void setSourceCounts(java.util.Map<String, Integer> m) { sourceCounts = m; notifyDataSetChanged(); }
 
+    private java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> dl = new java.util.HashMap<>();
+    public void setDownloads(java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> next) {
+        java.util.Set<String> changed = new java.util.HashSet<>();
+        for (String k : next.keySet()) {
+            com.fountainpdl.comifountain.download.DownloadManager.Item a = dl.get(k), b = next.get(k);
+            if (a == null || a.status != b.status || a.done != b.done || a.total != b.total) changed.add(k);
+        }
+        for (String k : dl.keySet()) if (!next.containsKey(k)) changed.add(k);
+        dl = next;
+        for (int i = 0; i < getItemCount(); i++) if (changed.contains(getItem(i).id)) notifyItemChanged(i, "dl");
+    }
+
     private final Listener listener;
     private static final SimpleDateFormat FMT = new SimpleDateFormat("MMM dd, yyyy", Locale.US);
 
@@ -32,13 +44,40 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
     }
 
     @Override
+    public void onBindViewHolder(@NonNull VH h, int pos, @NonNull java.util.List<Object> payloads) {
+        if (!payloads.isEmpty()) { bindDownload(h, getItem(pos)); return; }
+        super.onBindViewHolder(h, pos, payloads);
+    }
+
+    private void bindDownload(VH h, Chapter c) {
+        com.fountainpdl.comifountain.download.DownloadManager.Item it = dl.get(c.id);
+        h.dlRing.setVisibility(View.GONE);
+        h.dlIcon.setAlpha(0.75f);
+        h.dlIcon.setScaleX(1f); h.dlIcon.setScaleY(1f);
+        h.dlIcon.setImageTintList(android.content.res.ColorStateList.valueOf(h.title.getCurrentTextColor()));
+        if (it != null && (it.status == com.fountainpdl.comifountain.download.DownloadManager.Status.QUEUED || it.status == com.fountainpdl.comifountain.download.DownloadManager.Status.DOWNLOADING)) {
+            h.dlRing.setVisibility(View.VISIBLE);
+            if (it.status == com.fountainpdl.comifountain.download.DownloadManager.Status.QUEUED || it.total <= 0) h.dlRing.setIndeterminate(true);
+            else { h.dlRing.setIndeterminate(false); h.dlRing.setProgressCompat(it.done * 100 / it.total, true); }
+            h.dlIcon.setImageResource(R.drawable.ic_close); h.dlIcon.setScaleX(0.6f); h.dlIcon.setScaleY(0.6f);
+        } else if (it != null && it.status == com.fountainpdl.comifountain.download.DownloadManager.Status.ERROR) {
+            h.dlIcon.setImageResource(R.drawable.ic_download_error); h.dlIcon.setImageTintList(null); h.dlIcon.setAlpha(1f);
+        } else if (c.isDownloaded()) {
+            h.dlIcon.setImageResource(R.drawable.ic_download_done); h.dlIcon.setImageTintList(null); h.dlIcon.setAlpha(1f);
+        } else {
+            h.dlIcon.setImageResource(R.drawable.ic_download);
+        }
+    }
+
+    @Override
     public void onBindViewHolder(@NonNull VH h, int pos) {
         Chapter c = getItem(pos);
+        bindDownload(h, c);
         h.title.setText(c.displayName());
         h.title.setAlpha(c.isRead ? 0.4f : 1.0f);
         h.date.setText(c.date > 0 ? FMT.format(new Date(c.date)) : "");
         h.bookmark.setVisibility(c.bookmarked ? View.VISIBLE : View.GONE);
-        h.downloaded.setVisibility(c.isDownloaded() ? View.VISIBLE : View.GONE);
+        h.downloaded.setVisibility(View.GONE);
         Integer n = sourceCounts.get(c.id);
         // always offer the per-episode source picker (like choosing a server)
         h.sources.setVisibility(View.VISIBLE);
@@ -50,12 +89,14 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView title, date, sources; ImageButton downloadBtn; View bookmark, downloaded;
+        TextView title, date, sources; View downloadBtn; ImageView dlIcon; com.google.android.material.progressindicator.CircularProgressIndicator dlRing; View bookmark, downloaded;
         VH(View v) { super(v);
             title       = v.findViewById(R.id.chapter_title);
             date        = v.findViewById(R.id.chapter_date);
             sources     = v.findViewById(R.id.chapter_sources);
             downloadBtn = v.findViewById(R.id.chapter_download_btn);
+            dlIcon      = v.findViewById(R.id.chapter_dl_icon);
+            dlRing      = v.findViewById(R.id.chapter_dl_ring);
             bookmark    = v.findViewById(R.id.chapter_bookmark_icon);
             downloaded  = v.findViewById(R.id.chapter_download_icon); }
     }

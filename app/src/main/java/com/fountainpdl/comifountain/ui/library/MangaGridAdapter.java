@@ -70,8 +70,9 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
         if (h.sourceName != null) h.sourceName.setText(m.sourceName);
         if (h.status     != null) h.status.setText(m.status != null ? m.status : "");
         if (h.badge      != null) {
-            h.badge.setVisibility(m.unreadCount > 0 ? View.VISIBLE : View.GONE);
-            if (m.unreadCount > 0) h.badge.setText(String.valueOf(m.unreadCount));
+            boolean showBadge = m.unreadCount > 0 && com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext()).isShowUnread();
+            h.badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+            if (showBadge) h.badge.setText(String.valueOf(m.unreadCount));
         }
         if (h.cover != null)
             GlideManager.loadCover(h.cover.getContext(), m.cover, h.cover);

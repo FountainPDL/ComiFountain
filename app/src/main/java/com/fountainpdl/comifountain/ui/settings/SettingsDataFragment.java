@@ -28,17 +28,29 @@ public class SettingsDataFragment extends BaseSettingsSubFragment {
         });
 
     @Override protected void buildContent(LinearLayout c) {
-        addHeader(c, "BACKUP");
-        addPicker(c, "Create backup",  "Save to JSON", v -> bkpPicker.launch(BackupManager.suggestFileName()));
-        addPicker(c, "Restore backup", "Load from JSON",v -> rstPicker.launch(new String[]{"application/json","*/*"}));
-        addHeader(c, "HISTORY");
-        addPicker(c, "Clear history", "Remove all entries", v ->
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Clear History?")
-                .setPositiveButton("Clear",(d,w) -> {
-                    ((com.fountainpdl.comifountain.ComiFountainApp)requireActivity().getApplication())
+        android.content.Context ctx = requireContext();
+        LinearLayout backup = SettingsKit.section(ctx, c, "Backup");
+        SettingsKit.action(ctx, backup, "Create backup", "Library, chapters, sources and categories to a JSON file",
+            v -> bkpPicker.launch(BackupManager.suggestFileName()));
+        SettingsKit.action(ctx, backup, "Restore backup", "Merges into what you already have",
+            v -> rstPicker.launch(new String[]{"application/json", "*/*"}));
+        LinearLayout hist = SettingsKit.section(ctx, c, "History");
+        SettingsKit.action(ctx, hist, "Clear history", "Remove all reading history", v ->
+            new androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setTitle("Clear history?")
+                .setPositiveButton("Clear", (d, w) -> {
+                    ((com.fountainpdl.comifountain.ComiFountainApp) requireActivity().getApplication())
                         .getRepository().clearHistory();
-                    ToastManager.show(requireContext(),"History cleared");
-                }).setNegativeButton("Cancel",null).show());
+                    ToastManager.show(ctx, "History cleared");
+                }).setNegativeButton("Cancel", null).show());
+        LinearLayout cache = SettingsKit.section(ctx, c, "Cache");
+        SettingsKit.action(ctx, cache, "Clear image cache", "Frees space used by cached covers and pages", v ->
+            new Thread(() -> {
+                com.bumptech.glide.Glide.get(ctx).clearDiskCache();
+                if (getActivity() != null) getActivity().runOnUiThread(() -> {
+                    com.bumptech.glide.Glide.get(ctx).clearMemory();
+                    ToastManager.show(ctx, "Image cache cleared");
+                });
+            }).start());
     }
 }

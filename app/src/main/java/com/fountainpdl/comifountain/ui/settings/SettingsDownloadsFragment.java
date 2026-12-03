@@ -1,20 +1,20 @@
 package com.fountainpdl.comifountain.ui.settings;
-import android.widget.*;
+
+import android.widget.LinearLayout;
 import com.fountainpdl.comifountain.preference.AppPreferences;
 
 public class SettingsDownloadsFragment extends BaseSettingsSubFragment {
-    @Override protected String getTitle() { return "Downloads"; }
+    @Override protected String getTitle() { return "Download settings"; }
+
     @Override protected void buildContent(LinearLayout c) {
-        AppPreferences p = AppPreferences.getInstance(requireContext());
-        addHeader(c, "STORAGE");
-        addPicker(c, "Download quality", p.getDownloadQuality(), v ->
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Quality")
-                .setItems(new String[]{"Original","High (90%)","Medium (75%)","Low (50%)"},
-                    (d,w) -> p.setDownloadQuality(new String[]{"original","high","medium","low"}[w])
-                ).show());
-        addHeader(c, "BEHAVIOUR");
-        addSwitch(c, "Wi-Fi only",          null, p.isWifiOnly(),       (b,ch) -> p.setWifiOnly(ch));
-        addSwitch(c, "Delete after reading", null, p.isAutoDeleteRead(),(b,ch) -> p.setAutoDeleteRead(ch));
+        android.content.Context ctx = requireContext();
+        AppPreferences p = AppPreferences.getInstance(ctx);
+        LinearLayout q = SettingsKit.section(ctx, c, "Quality");
+        SettingsKit.choice(ctx, q, "Image quality",
+            new String[]{"Original", "High (90%)", "Medium (75%)", "Low (50%)"},
+            new String[]{"original", "high", "medium", "low"},
+            p::getDownloadQuality, p::setDownloadQuality, null);
+        LinearLayout b = SettingsKit.section(ctx, c, "Behaviour");
+        SettingsKit.toggle(ctx, b, "Wi-Fi only", "Only download on unmetered connections", p.isWifiOnly(), p::setWifiOnly);
     }
 }

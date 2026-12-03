@@ -58,9 +58,62 @@ public class TitleSourceSync {
         return ok;
     }
 
+    /** Names to search with: the title first, then a few distinct alternative names (Latin-script ones first). */
+    private static List<String> queryNames(Manga manga) {
+        List<String> out = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
+        out.add(manga.title); keys.add(TitleMatcher.key(manga.title));
+        List<String> alts = manga.altTitleListOrEmpty();
+        Collections.sort(alts, (x, y) -> Boolean.compare(isLatin(y), isLatin(x)));
+        for (String a : alts) {
+            if (out.size() >= 4) break;
+            if (keys.add(TitleMatcher.key(a))) out.add(a);
+        }
+        return out;
+    }
+
+    private static boolean isLatin(String s) {
+        for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); if (c > 0x024F && Character.isLetter(c)) return false; }
+        return true;
+    }
+
+    /** Looks for the title in ONE source (tries every name); attaches and returns true when found. Blocking. */
+    public boolean findInSource(String mangaId, String sourceId) {
+        Manga manga = repo.getMangaBlocking(mangaId);
+        Source s = sources.getById(sourceId);
+        if (manga == null || s == null) return false;
+        SourceHit h = search(s, manga);
+        if (h == null) return false;
+        repo.attachSource(mangaId, h, repo.getSourcesBlocking(mangaId).size());
+        if (!h.altTitles.isEmpty()) repo.mergeAltTitles(mangaId, h.altTitles);
+        return true;
+    }
+
+    private SourceHit search(Source s, Manga manga) {
+        List<String> names = queryNames(manga);
+        List<String> known = new ArrayList<>(names);
+        known.addAll(manga.altTitleListOrEmpty());
+        for (String q : names) {
+            try {
+                for (Manga m : s.search(q, 1)) {
+                    List<String> theirs = new ArrayList<>();
+                    theirs.add(m.title);
+                    if (m.altTitleList != null) theirs.addAll(m.altTitleList);
+                    if (TitleMatcher.anyMatch(known, theirs)) {
+                        SourceHit h = SourceHit.from(m);
+                        if (h.sourceId == null) h.sourceId = s.getId();
+                        if (h.sourceName == null) h.sourceName = s.getName();
+                        return h;
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
     /**
-     * Blocking. Searches every enabled source of the same content type for this title and attaches the ones
-     * that carry it. Returns how many NEW sources were added.
+     * Blocking. Searches every enabled source of the same content type for this title (by its title and its
+     * alternative names) and attaches the ones that carry it. Returns how many NEW sources were added.
      */
     public int findMoreSources(String mangaId) {
         Manga manga = repo.getMangaBlocking(mangaId);
@@ -74,29 +127,18 @@ public class TitleSourceSync {
             if (!have.contains(s.getId()) && type.equals(ContentType.normalize(s.getContentType()))) candidates.add(s);
         if (candidates.isEmpty()) return 0;
 
-        ExecutorService pool = Executors.newFixedThreadPool(6);
+        ExecutorService pool = Executors.newFixedThreadPool(8);
         List<Future<SourceHit>> futures = new ArrayList<>();
-        for (Source s : candidates) {
-            futures.add(pool.submit(() -> {
-                try {
-                    for (Manga m : s.search(manga.title, 1)) {
-                        if (TitleMatcher.sameTitle(manga.title, m.title)) {
-                            SourceHit h = SourceHit.from(m);
-                            if (h.sourceId == null) h.sourceId = s.getId();
-                            if (h.sourceName == null) h.sourceName = s.getName();
-                            return h;
-                        }
-                    }
-                } catch (Exception ignored) { }
-                return null;
-            }));
-        }
+        for (Source s : candidates) futures.add(pool.submit(() -> search(s, manga)));
         int added = 0;
         int priority = have.size();
         for (Future<SourceHit> f : futures) {
             try {
                 SourceHit h = f.get();
-                if (h != null) { repo.attachSource(mangaId, h, priority++); added++; }
+                if (h != null) {
+                    repo.attachSource(mangaId, h, priority++); added++;
+                    if (!h.altTitles.isEmpty()) repo.mergeAltTitles(mangaId, h.altTitles);
+                }
             } catch (Exception ignored) { }
         }
         pool.shutdown();

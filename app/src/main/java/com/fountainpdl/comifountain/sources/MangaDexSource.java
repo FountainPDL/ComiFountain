@@ -53,6 +53,7 @@ public class MangaDexSource extends BaseHttpSource {
             JsonObject attrs = o.getAsJsonObject("attributes");
             String file = coverFile(o);
             Manga m = newManga(mid, title(attrs), file.isEmpty() ? null : COVERS + "/" + mid + "/" + file + ".256.jpg");
+            m.altTitleList = altTitles(attrs);
             m.url = baseUrl + "/title/" + mid;
             out.add(m);
         }
@@ -66,6 +67,7 @@ public class MangaDexSource extends BaseHttpSource {
         JsonObject attrs = o.getAsJsonObject("attributes");
         String file = coverFile(o);
         Manga m = newManga(mid, title(attrs), file.isEmpty() ? null : COVERS + "/" + mid + "/" + file + ".512.jpg");
+        m.altTitleList = altTitles(attrs);
         m.url = baseUrl + "/title/" + mid;
         if (attrs.has("description") && attrs.get("description").isJsonObject()) {
             JsonObject d = attrs.getAsJsonObject("description");
@@ -134,6 +136,21 @@ public class MangaDexSource extends BaseHttpSource {
 
     private static String str(JsonObject o, String key) {
         return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : null;
+    }
+
+    /** Every other name MangaDex knows (all languages, incl. the primary title in other languages). */
+    private static List<String> altTitles(JsonObject attrs) {
+        List<String> out = new ArrayList<>();
+        try {
+            if (attrs.has("title") && attrs.get("title").isJsonObject())
+                for (Map.Entry<String, JsonElement> e : attrs.getAsJsonObject("title").entrySet())
+                    if (e.getValue().isJsonPrimitive()) out.add(e.getValue().getAsString());
+            if (attrs.has("altTitles") && attrs.get("altTitles").isJsonArray())
+                for (JsonElement a : attrs.getAsJsonArray("altTitles"))
+                    for (Map.Entry<String, JsonElement> e : a.getAsJsonObject().entrySet())
+                        if (e.getValue().isJsonPrimitive()) out.add(e.getValue().getAsString());
+        } catch (Exception ignored) { }
+        return out;
     }
 
     private static String title(JsonObject attrs) {

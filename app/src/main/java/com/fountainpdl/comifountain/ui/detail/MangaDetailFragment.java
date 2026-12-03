@@ -70,6 +70,13 @@ public class MangaDetailFragment extends Fragment {
         });
         binding.chapterRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.chapterRecycler.setAdapter(adapter);
+        binding.downloadMenuBtn.setOnClickListener(v -> showDownloadMenu());
+        com.fountainpdl.comifountain.download.DownloadManager.getInstance(requireContext()).items()
+            .observe(getViewLifecycleOwner(), list -> {
+                java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> m = new java.util.HashMap<>();
+                for (com.fountainpdl.comifountain.download.DownloadManager.Item i : list) if (i.status != com.fountainpdl.comifountain.download.DownloadManager.Status.DONE) m.put(i.chapterId, i);
+                adapter.setDownloads(m);
+            });
 
         vm.manga.observe(getViewLifecycleOwner(), m -> {
             if (m == null) return;
@@ -120,59 +127,135 @@ public class MangaDetailFragment extends Fragment {
         return src != null ? src.getName() : s.sourceId;
     }
 
+    /** Every enabled source of this content type, found ones first. */
+    private List<Source> allSourcesOfType() {
+        SourceManager mgr = SourceManager.getInstance(requireContext());
+        List<Source> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (MangaSource ms : currentSources) { Source s = mgr.getById(ms.sourceId); if (s != null && seen.add(s.getId())) out.add(s); }
+        for (Source s : mgr.getSearchable())
+            if (contentType.equals(ContentType.normalize(s.getContentType())) && seen.add(s.getId())) out.add(s);
+        return out;
+    }
+
+    private MangaSource foundFor(String sourceId) {
+        for (MangaSource ms : currentSources) if (ms.sourceId.equals(sourceId)) return ms;
+        return null;
+    }
+
+    private void searchSourceNow(Source s, Runnable afterFound) {
+        ToastManager.show(requireContext(), "Searching " + s.getName() + "…");
+        vm.findInSource(s.getId(), ok -> {
+            if (!isAdded()) return;
+            ToastManager.show(requireContext(), ok ? "Found on " + s.getName() : "Not found on " + s.getName());
+            if (ok && afterFound != null) afterFound.run();
+        });
+    }
+
     private void showSourcePicker() {
-        if (currentSources.isEmpty()) { ToastManager.show(requireContext(), "No sources yet"); return; }
+        final List<Source> all = allSourcesOfType();
         List<String> labels = new ArrayList<>();
         labels.add("Auto — best available, falls back automatically");
-        for (MangaSource s : currentSources)
-            labels.add(sourceName(s) + " · " + s.chapterCount + " ch" + (s.failed ? " · unavailable" : ""));
+        for (Source s : all) {
+            MangaSource ms = foundFor(s.getId());
+            String lang = s.getLang() != null && !s.getLang().isEmpty() ? "  [" + s.getLang().toUpperCase() + "]" : "";
+            labels.add(s.getName() + lang + (ms != null ? " · " + ms.chapterCount + " ch" + (ms.failed ? " · unavailable" : "")
+                                                         : " · not found yet — tap to search"));
+        }
         new AlertDialog.Builder(requireContext())
-            .setTitle("Choose source")
-            .setItems(labels.toArray(new String[0]), (d, which) ->
-                vm.chooseSource(which == 0 ? null : currentSources.get(which - 1).sourceId))
+            .setTitle("Choose source (" + all.size() + ")")
+            .setItems(labels.toArray(new String[0]), (d, which) -> {
+                if (which == 0) { vm.chooseSource(null); return; }
+                Source s = all.get(which - 1);
+                if (foundFor(s.getId()) != null) vm.chooseSource(s.getId());
+                else searchSourceNow(s, () -> vm.chooseSource(s.getId()));
+            })
             .show();
     }
 
-    /** Every source carrying the title is listed; ones that lack this chapter are greyed out. */
+    /** Every source is listed; ones lacking this chapter are greyed out and ones not found yet can be searched. */
     private void pickSourceForChapter(Chapter c) {
         vm.sourcesOfChapter(c.id, have -> {
             if (!isAdded()) return;
             java.util.Set<String> ids = new java.util.HashSet<>();
             if (have != null) for (ChapterSource cs : have) ids.add(cs.sourceId);
-            final List<MangaSource> all = new ArrayList<>(currentSources);
-            if (all.isEmpty()) { ToastManager.show(requireContext(), "No sources yet"); return; }
-            android.widget.ArrayAdapter<MangaSource> ad = new android.widget.ArrayAdapter<MangaSource>(
+            final List<Source> all = allSourcesOfType();
+            if (all.isEmpty()) { ToastManager.show(requireContext(), "No sources available"); return; }
+            // chapter-carrying sources first, then the rest
+            java.util.Collections.sort(all, (x, y) -> Integer.compare(ids.contains(x.getId()) ? 0 : foundFor(x.getId()) != null ? 1 : 2,
+                                                                      ids.contains(y.getId()) ? 0 : foundFor(y.getId()) != null ? 1 : 2));
+            android.widget.ArrayAdapter<Source> ad = new android.widget.ArrayAdapter<Source>(
                     requireContext(), android.R.layout.simple_list_item_1, all) {
                 @NonNull @Override public View getView(int pos, View cv, @NonNull ViewGroup parent) {
                     android.widget.TextView tv = (android.widget.TextView) super.getView(pos, cv, parent);
-                    MangaSource ms = getItem(pos);
-                    Source s = SourceManager.getInstance(requireContext()).getById(ms.sourceId);
-                    boolean ok = ids.contains(ms.sourceId);
-                    String lang = s != null && s.getLang() != null ? "  [" + s.getLang().toUpperCase() + "]" : "";
-                    tv.setText(sourceName(ms) + lang + (ok ? "" : "  — not available for this chapter"));
-                    tv.setAlpha(ok ? 1f : 0.45f);
+                    Source s = getItem(pos);
+                    boolean ok = ids.contains(s.getId());
+                    String lang = s.getLang() != null && !s.getLang().isEmpty() ? "  [" + s.getLang().toUpperCase() + "]" : "";
+                    tv.setText(s.getName() + lang + (ok ? "" : foundFor(s.getId()) != null ? "  — not available for this chapter"
+                                                                                           : "  — not found yet (tap to search)"));
+                    tv.setAlpha(ok ? 1f : 0.5f);
                     return tv;
                 }
-                @Override public boolean isEnabled(int pos) { return ids.contains(getItem(pos).sourceId); }
-                @Override public boolean areAllItemsEnabled() { return false; }
             };
             new AlertDialog.Builder(requireContext())
-                .setTitle(c.displayName() + " — read from")
-                .setAdapter(ad, (d, which) -> openReader(c, all.get(which).sourceId))
+                .setTitle(c.displayName() + " — read from (" + all.size() + ")")
+                .setAdapter(ad, (d, which) -> {
+                    Source s = all.get(which);
+                    if (ids.contains(s.getId())) openReader(c, s.getId());
+                    else if (foundFor(s.getId()) == null) searchSourceNow(s, null);
+                    else ToastManager.show(requireContext(), s.getName() + " doesn't have this chapter");
+                })
                 .show();
         });
     }
 
     private void download(Chapter c) {
         if (ContentType.NOVEL.equals(contentType)) { ToastManager.show(requireContext(), "Novel downloads aren't supported yet"); return; }
-        android.content.Context app = requireContext().getApplicationContext();
-        ToastManager.show(app, "Downloading " + c.displayName());
-        com.fountainpdl.comifountain.download.DownloadManager.getInstance(app).download(mangaId, c, vm.sourceFilter.getValue(),
-            new com.fountainpdl.comifountain.download.DownloadManager.DownloadCallback() {
-                @Override public void onProgress(int d, int t) {}
-                @Override public void onComplete(Chapter ch) { ToastManager.show(app, "Downloaded " + ch.displayName()); }
-                @Override public void onError(Chapter ch, String e) { ToastManager.showLong(app, "Download failed: " + e); }
-            });
+        com.fountainpdl.comifountain.download.DownloadManager dm = com.fountainpdl.comifountain.download.DownloadManager.getInstance(requireContext());
+        if (c.isDownloaded()) {
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Delete download?").setMessage(c.displayName())
+                .setPositiveButton("Delete", (d, w) -> dm.deleteDownload(c))
+                .setNegativeButton("Cancel", null).show();
+            return;
+        }
+        if (dm.isDownloading(c.id)) { dm.cancel(c.id); return; }
+        final String forced = vm.sourceFilter.getValue();
+        final android.content.Context app = requireContext().getApplicationContext();
+        new Thread(() -> dm.enqueue(mangaId, java.util.Collections.singletonList(c), forced)).start();
+    }
+
+    /** limit > 0: next N unread; -2: all unread; -1: everything. */
+    private void downloadBatch(int limit) {
+        if (ContentType.NOVEL.equals(contentType)) { ToastManager.show(requireContext(), "Novel downloads aren't supported yet"); return; }
+        java.util.List<Chapter> list = new java.util.ArrayList<>(adapter.getCurrentList());
+        java.util.Collections.reverse(list); // oldest first
+        java.util.List<Chapter> pick = new java.util.ArrayList<>();
+        for (Chapter c : list) {
+            if (c.isDownloaded()) continue;
+            if (limit != -1 && c.isRead) continue;
+            pick.add(c);
+        }
+        if (limit > 0 && pick.size() > limit) pick = new java.util.ArrayList<>(pick.subList(0, limit));
+        final java.util.List<Chapter> fin = pick;
+        final String forced = vm.sourceFilter.getValue();
+        final android.content.Context app = requireContext().getApplicationContext();
+        new Thread(() -> {
+            int n = com.fountainpdl.comifountain.download.DownloadManager.getInstance(app).enqueue(mangaId, fin, forced);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                ToastManager.show(app, n == 0 ? "Nothing to download" : "Queued " + n + " chapter" + (n == 1 ? "" : "s")));
+        }).start();
+    }
+
+    private void showDownloadMenu() {
+        String[] o = {"Next 5 unread", "Next 10 unread", "All unread", "All chapters", "Open Downloads"};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Download").setItems(o, (d, w) -> {
+                if (w == 0) downloadBatch(5); else if (w == 1) downloadBatch(10);
+                else if (w == 2) downloadBatch(-2); else if (w == 3) downloadBatch(-1);
+                else ((com.fountainpdl.comifountain.MainActivity) requireActivity()).pushFragment(
+                    new com.fountainpdl.comifountain.ui.downloads.DownloadsFragment(), "downloads");
+            }).show();
     }
 
     private void continueReading() {

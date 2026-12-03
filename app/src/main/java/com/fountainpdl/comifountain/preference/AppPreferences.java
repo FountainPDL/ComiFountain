@@ -28,6 +28,7 @@ public class AppPreferences {
     public static final String KEY_FULLSCREEN      = "fullscreen_reader";
     public static final String KEY_PAGE_ANIM       = "page_animation";
     public static final String KEY_WEBTOON_GAPS    = "webtoon_gaps";
+    public static final String KEY_VOLUME_KEYS     = "volume_keys";
     // Library
     public static final String KEY_LIB_DISPLAY     = "lib_display";     // grid/list
     public static final String KEY_LIB_COLS        = "library_columns";
@@ -80,6 +81,7 @@ public class AppPreferences {
     public boolean isKeepScreen()       { return p.getBoolean(KEY_KEEP_SCREEN, true); }
     public boolean isFullscreen()       { return p.getBoolean(KEY_FULLSCREEN, true); }
     public boolean isPageAnim()         { return p.getBoolean(KEY_PAGE_ANIM, true); }
+    public boolean isVolumeKeys()       { return p.getBoolean(KEY_VOLUME_KEYS, false); }
     public int     getWebtoonGaps()     { return p.getInt(KEY_WEBTOON_GAPS, 8); }
     // Library
     public String  getLibDisplay()      { return p.getString(KEY_LIB_DISPLAY, "grid"); }
@@ -120,6 +122,11 @@ public class AppPreferences {
     public void setShiftSpeed(int v)          { p.edit().putInt(KEY_SHIFT_SPEED, v).apply(); }
     public void setShiftAngle(int v)          { p.edit().putInt(KEY_SHIFT_ANGLE, v).apply(); }
     public void setReadingMode(String v)      { s(KEY_READING_MODE, v); }
+    public void setKeepScreen(boolean v)      { b(KEY_KEEP_SCREEN, v); }
+    public void setPageAnim(boolean v)        { b(KEY_PAGE_ANIM, v); }
+    public void setVolumeKeys(boolean v)      { b(KEY_VOLUME_KEYS, v); }
+    public void setShowUnread(boolean v)      { b(KEY_SHOW_UNREAD, v); }
+    public void setShowDownloaded(boolean v)  { b(KEY_SHOW_DOWNLOADED, v); }
     public void setGrayscale(boolean v)       { b(KEY_GRAYSCALE, v); }
     public void setInvert(boolean v)          { b(KEY_INVERT, v); }
     public void setCropBorders(boolean v)     { b(KEY_CROP_BORDERS, v); }

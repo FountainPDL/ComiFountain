@@ -1,36 +1,36 @@
 package com.fountainpdl.comifountain.ui.settings;
-import android.widget.*;
+
+import android.widget.LinearLayout;
 import com.fountainpdl.comifountain.preference.AppPreferences;
 
 public class SettingsReaderFragment extends BaseSettingsSubFragment {
     @Override protected String getTitle() { return "Reader"; }
+
     @Override protected void buildContent(LinearLayout c) {
-        AppPreferences p = AppPreferences.getInstance(requireContext());
-        addHeader(c, "READING MODE");
-        String[] ml = {"Right to Left","Left to Right","Vertical","Webtoon","Vertical + Gaps"};
-        String[] mv = {"rtl","ltr","vertical","webtoon","vertical-gaps"};
-        addPicker(c, "Default mode", label(p.getReadingMode()), v ->
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Reading Mode").setItems(ml, (d,w) -> p.setReadingMode(mv[w])).show());
-        addHeader(c, "DISPLAY");
-        addSwitch(c, "Fullscreen",        null, p.isFullscreen(),  (b,ch) -> p.setFullscreen(ch));
-        addSwitch(c, "Keep screen on",    null, p.isKeepScreen(),  (b,ch) -> {});
-        addSwitch(c, "Grayscale",         null, p.isGrayscale(),   (b,ch) -> p.setGrayscale(ch));
-        addSwitch(c, "Invert colors",     null, p.isInvert(),      (b,ch) -> p.setInvert(ch));
-        addSwitch(c, "Crop borders",      null, p.isCropBorders(), (b,ch) -> p.setCropBorders(ch));
-        addSwitch(c, "Page animations",   null, p.isPageAnim(),    (b,ch) -> {});
-        addHeader(c, "NAVIGATION");
-        addSwitch(c, "Volume key navigation",     null, false, null);
-        addSwitch(c, "Overscroll to next chapter",null, true,  null);
-        addSwitch(c, "Auto-detect webtoon",       "Switch to continuous for long-strip", true, null);
-    }
-    private String label(String m) {
-        switch(m) {
-            case "ltr": return "Left to Right";
-            case "vertical": return "Vertical";
-            case "webtoon": return "Webtoon";
-            case "vertical-gaps": return "Vertical + Gaps";
-            default: return "Right to Left";
-        }
+        android.content.Context ctx = requireContext();
+        AppPreferences p = AppPreferences.getInstance(ctx);
+
+        LinearLayout mode = SettingsKit.section(ctx, c, "Reading mode");
+        SettingsKit.choice(ctx, mode, "Default mode",
+            new String[]{"Right to left", "Left to right", "Vertical pages", "Webtoon (continuous)", "Webtoon with gaps"},
+            new String[]{"rtl", "ltr", "vertical", "webtoon", "vertical-gaps"},
+            p::getReadingMode, p::setReadingMode, null);
+        SettingsKit.choice(ctx, mode, "Background",
+            new String[]{"Black", "Dark gray", "White"},
+            new String[]{"#000000", "#1a1a1a", "#FFFFFF"},
+            p::getBgColor, p::setBgColor, null);
+
+        LinearLayout display = SettingsKit.section(ctx, c, "Display");
+        SettingsKit.toggle(ctx, display, "Fullscreen", "Hide the status and navigation bars", p.isFullscreen(), p::setFullscreen);
+        SettingsKit.toggle(ctx, display, "Keep screen on", null, p.isKeepScreen(), p::setKeepScreen);
+        SettingsKit.toggle(ctx, display, "Page animations", "Animate page turns", p.isPageAnim(), p::setPageAnim);
+        SettingsKit.toggle(ctx, display, "Crop borders", "Trim blank margins around pages", p.isCropBorders(), p::setCropBorders);
+
+        LinearLayout color = SettingsKit.section(ctx, c, "Color filter");
+        SettingsKit.toggle(ctx, color, "Grayscale", null, p.isGrayscale(), p::setGrayscale);
+        SettingsKit.toggle(ctx, color, "Invert colors", null, p.isInvert(), p::setInvert);
+
+        LinearLayout nav = SettingsKit.section(ctx, c, "Navigation");
+        SettingsKit.toggle(ctx, nav, "Volume keys", "Volume up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
     }
 }

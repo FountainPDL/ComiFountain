@@ -29,6 +29,10 @@ public class ComickSource extends BaseHttpSource {
         else if (str(o, "default_thumbnail") != null) cover = str(o, "default_thumbnail");
         Manga m = newManga(slug, str(o, "title") == null ? slug : str(o, "title"), cover);
         m.url = baseUrl + "/comic/" + slug;
+        try {
+            if (o.has("md_titles") && o.get("md_titles").isJsonArray())
+                for (JsonElement t : o.getAsJsonArray("md_titles")) { String v = str(t.getAsJsonObject(), "title"); if (v != null) m.altTitleList.add(v); }
+        } catch (Exception ignored) { }
         return m;
     }
 

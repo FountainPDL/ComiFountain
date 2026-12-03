@@ -47,6 +47,35 @@ public class MangaDetailViewModel extends AndroidViewModel {
             return m;
         });
         refresh();
+        autoFindSources();
+    }
+
+    /** First time a title is opened: look through every source in the background so the user never has to press "Find more". */
+    private void autoFindSources() {
+        android.content.SharedPreferences sp = getApplication().getSharedPreferences("cf_meta", android.content.Context.MODE_PRIVATE);
+        String key = "sources_scanned_" + mangaId;
+        long last = sp.getLong(key, 0);
+        if (System.currentTimeMillis() - last < 3L * 24 * 60 * 60 * 1000) return;
+        exec.execute(() -> {
+            try {
+                int added = sync.findMoreSources(mangaId);
+                sp.edit().putLong(key, System.currentTimeMillis()).apply();
+                if (added > 0) sync.refreshChapters(mangaId);
+            } catch (Exception ignored) { }
+        });
+    }
+
+    /** Search one specific source for this title (used when the user taps a source that was not found yet). */
+    public void findInSource(String sourceId, MangaRepository.Callback<Boolean> cb) {
+        exec.execute(() -> {
+            boolean ok = false;
+            try {
+                ok = sync.findInSource(mangaId, sourceId);
+                if (ok) sync.refreshChapters(mangaId);
+            } catch (Exception ignored) { }
+            final boolean res = ok;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.onResult(res));
+        });
     }
 
     /** Re-reads details and chapter lists from every source that carries the title. */

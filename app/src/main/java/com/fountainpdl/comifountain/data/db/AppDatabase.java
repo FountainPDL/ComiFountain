@@ -11,7 +11,7 @@ import com.fountainpdl.comifountain.data.model.*;
         HistoryEntry.class, CustomSource.class, TachiyomiRepo.class,
         MangaSource.class, ChapterSource.class
     },
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(Converters.class)
@@ -35,7 +35,7 @@ public abstract class AppDatabase extends RoomDatabase {
             if (INSTANCE == null) {
                 INSTANCE = Room.databaseBuilder(
                         context.getApplicationContext(), AppDatabase.class, DB_NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build();
             }
@@ -94,6 +94,13 @@ public abstract class AppDatabase extends RoomDatabase {
                 "(`chapter_id`, `source_id`, `raw_chapter_id`, `title`, `date`) " +
                 "SELECT `id`, `source_id`, substr(`id`, instr(`id`, ':') + 1), `title`, `date` " +
                 "FROM `chapters` WHERE `source_id` IS NOT NULL AND instr(`id`, ':') > 0");
+        }
+    };
+
+    /** v5: alternative names per title (search + cross-source matching). */
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override public void migrate(androidx.sqlite.db.SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `manga` ADD COLUMN `alt_titles` TEXT");
         }
     };
 }

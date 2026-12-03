@@ -65,7 +65,7 @@ public class ReaderViewModel extends AndroidViewModel {
     /** One row of the "choose source" list: every source that carries this title, and whether it has this chapter. */
     public static class SourceOption {
         public String sourceId, name, lang;
-        public boolean availableForChapter, failed;
+        public boolean availableForChapter, failed, found;
     }
 
     public interface OptionsCallback { void onOptions(java.util.List<SourceOption> options); }
@@ -76,17 +76,32 @@ public class ReaderViewModel extends AndroidViewModel {
             java.util.List<SourceOption> out = new java.util.ArrayList<>();
             java.util.Set<String> has = new java.util.HashSet<>();
             for (com.fountainpdl.comifountain.data.model.ChapterSource cs : repo.getChapterSourcesBlocking(chId)) has.add(cs.sourceId);
-            for (com.fountainpdl.comifountain.data.model.MangaSource ms : repo.getSourcesBlocking(mangaId)) {
+            java.util.Map<String, com.fountainpdl.comifountain.data.model.MangaSource> found = new java.util.HashMap<>();
+            for (com.fountainpdl.comifountain.data.model.MangaSource ms : repo.getSourcesBlocking(mangaId)) found.put(ms.sourceId, ms);
+            com.fountainpdl.comifountain.data.model.Manga m = repo.getMangaBlocking(mangaId);
+            String type = com.fountainpdl.comifountain.sources.ContentType.normalize(m != null ? m.contentType : null);
+            com.fountainpdl.comifountain.sources.SourceManager mgr =
+                com.fountainpdl.comifountain.sources.SourceManager.getInstance(getApplication());
+            java.util.Set<String> listed = new java.util.HashSet<>();
+            // every enabled source of this content type is listed, whether or not it carries the title
+            java.util.List<com.fountainpdl.comifountain.sources.Source> all = new java.util.ArrayList<>(mgr.getSearchable());
+            for (String id : found.keySet()) { com.fountainpdl.comifountain.sources.Source s = mgr.getById(id); if (s != null && !all.contains(s)) all.add(s); }
+            for (com.fountainpdl.comifountain.sources.Source s : all) {
+                if (!found.containsKey(s.getId()) && !type.equals(com.fountainpdl.comifountain.sources.ContentType.normalize(s.getContentType()))) continue;
+                if (!listed.add(s.getId())) continue;
                 SourceOption o = new SourceOption();
-                o.sourceId = ms.sourceId;
-                com.fountainpdl.comifountain.sources.Source s =
-                    com.fountainpdl.comifountain.sources.SourceManager.getInstance(getApplication()).getById(ms.sourceId);
-                o.name = s != null ? s.getName() : ms.sourceId;
-                o.lang = s != null && s.getLang() != null ? s.getLang().toUpperCase() : "";
-                o.availableForChapter = has.contains(ms.sourceId);
-                o.failed = ms.failed;
+                o.sourceId = s.getId();
+                o.name = s.getName();
+                o.lang = s.getLang() != null ? s.getLang().toUpperCase() : "";
+                o.found = found.containsKey(s.getId());
+                o.availableForChapter = has.contains(s.getId());
+                o.failed = o.found && found.get(s.getId()).failed;
                 out.add(o);
             }
+            java.util.Collections.sort(out, (x, y) -> {
+                int a1 = x.availableForChapter ? 0 : x.found ? 1 : 2, b1 = y.availableForChapter ? 0 : y.found ? 1 : 2;
+                return a1 != b1 ? Integer.compare(a1, b1) : x.name.compareToIgnoreCase(y.name);
+            });
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.onOptions(out));
         });
     }

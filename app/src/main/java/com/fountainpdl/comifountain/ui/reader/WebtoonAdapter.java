@@ -23,9 +23,10 @@ import java.util.*;
 public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
 
     private List<Page> pages = new ArrayList<>();
-    private boolean grayscale = false, invert = false;
+    private boolean grayscale = false, invert = false, crop = false;
     private int gapDp = 0;
 
+    public void setCrop(boolean c) { crop = c; }
     public void setPages(List<Page> p)   { this.pages = p != null ? p : new ArrayList<>(); notifyDataSetChanged(); }
     public void setFilters(boolean gray, boolean inv) { grayscale = gray; invert = inv; notifyDataSetChanged(); }
     public void setGapDp(int dp)         { this.gapDp = dp; }
@@ -55,10 +56,11 @@ public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
 
         Object loadTarget = com.fountainpdl.comifountain.network.GlideManager.target(url, page.referer);
 
-        Glide.with(h.image.getContext())
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> rb = Glide.with(h.image.getContext())
             .load(loadTarget)
-            .diskCacheStrategy(DiskCacheStrategy.ALL)
-            .listener(new RequestListener<android.graphics.drawable.Drawable>() {
+            .diskCacheStrategy(DiskCacheStrategy.ALL);
+        if (crop) rb = rb.transform(new CropBordersTransformation());
+        rb.listener(new RequestListener<android.graphics.drawable.Drawable>() {
                 @Override public boolean onLoadFailed(@Nullable GlideException e,
                     Object m, Target<android.graphics.drawable.Drawable> t, boolean f) {
                     h.progress.setVisibility(View.GONE);
