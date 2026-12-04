@@ -2,7 +2,6 @@
 <resources>
     <style name="ThemeOverlay.CF.Amoled" parent="">
         <item name="android:colorBackground">@color/cf_amoled</item>
-        <item name="colorBackground">@color/cf_amoled</item>
         <item name="colorSurface">@color/cf_amoled</item>
         <item name="colorSurfaceContainerLowest">@color/cf_amoled</item>
         <item name="colorSurfaceContainerLow">@color/cf_amoled_surface</item>
