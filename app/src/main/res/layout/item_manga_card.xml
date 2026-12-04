@@ -3,44 +3,55 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_margin="6dp" app:cardCornerRadius="8dp" app:cardElevation="2dp">
+    android:layout_margin="4dp" app:cardCornerRadius="12dp" app:cardElevation="0dp"
+    app:strokeWidth="0dp" app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
 
-    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content">
 
         <ImageView android:id="@+id/manga_cover"
-            android:layout_width="match_parent" android:layout_height="200dp"
-            android:scaleType="centerCrop" android:background="@color/surface_variant"/>
+            android:layout_width="0dp" android:layout_height="0dp"
+            android:scaleType="centerCrop" android:background="?attr/colorSurfaceVariant"
+            app:layout_constraintDimensionRatio="2:3"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"/>
 
-        <TextView android:id="@+id/manga_unread_badge"
-            android:layout_width="28dp" android:layout_height="28dp"
-            android:layout_gravity="top|end" android:layout_margin="4dp"
-            android:background="@drawable/bg_badge" android:gravity="center"
-            android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
-            android:visibility="gone"/>
-
-        <TextView android:id="@+id/manga_source_badge"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="top|start" android:layout_margin="6dp"
-            android:background="@drawable/bg_badge_pill" android:paddingHorizontal="8dp" android:paddingVertical="2dp"
-            android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
-            android:visibility="gone"/>
-
-        <TextView android:id="@+id/manga_type_badge"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end" android:layout_marginBottom="70dp" android:layout_margin="6dp"
-            android:background="@drawable/bg_badge_pill" android:paddingHorizontal="8dp" android:paddingVertical="2dp"
-            android:textColor="#FFFFFF" android:textSize="10sp"
-            android:visibility="gone"/>
-
-        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-            android:layout_gravity="bottom" android:background="@drawable/gradient_bottom"
-            android:gravity="bottom" android:padding="8dp">
+        <LinearLayout android:id="@+id/manga_title_bar"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:minHeight="56dp" android:gravity="bottom"
+            android:background="@drawable/gradient_bottom" android:padding="8dp"
+            app:layout_constraintBottom_toBottomOf="@id/manga_cover"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
             <TextView android:id="@+id/manga_title"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"
+                android:textColor="@color/cf_on_scrim" android:textSize="13sp" android:textStyle="bold"
                 android:maxLines="2" android:ellipsize="end"/>
         </LinearLayout>
 
-    </FrameLayout>
+        <TextView android:id="@+id/manga_unread_badge"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="22dp" android:minHeight="22dp" android:gravity="center"
+            android:layout_margin="6dp" android:paddingHorizontal="6dp"
+            android:background="@drawable/bg_badge_pill_accent"
+            android:textColor="?attr/colorOnPrimary" android:textSize="11sp" android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent"/>
 
+        <TextView android:id="@+id/manga_source_badge"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_margin="6dp" android:paddingHorizontal="7dp" android:paddingVertical="2dp"
+            android:background="@drawable/bg_badge_pill"
+            android:textColor="@color/cf_on_scrim" android:textSize="10sp" android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintEnd_toEndOf="parent"/>
+
+        <TextView android:id="@+id/manga_type_badge"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_margin="6dp" android:paddingHorizontal="7dp" android:paddingVertical="2dp"
+            android:background="@drawable/bg_badge_pill"
+            android:textColor="@color/cf_on_scrim" android:textSize="10sp"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintEnd_toEndOf="parent"
+            android:layout_marginTop="30dp"/>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -37,9 +37,11 @@ public class SearchResultAdapter extends ListAdapter<GlobalSearch.Result, Search
         h.title.setText(r.title);
         GlideManager.loadCover(h.itemView.getContext(), r.cover, h.cover, r.hits.isEmpty() ? null : r.hits.get(0).url);
         int n = r.hits.size();
-        h.sources.setVisibility(View.VISIBLE);
+        com.fountainpdl.comifountain.preference.AppPreferences ap = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext());
+        h.sources.setVisibility(ap.isShowSourceBadge() ? View.VISIBLE : View.GONE);
         h.sources.setText(n + (n == 1 ? " source" : " sources"));
-        boolean typed = !ContentType.MANGA.equals(r.contentType);
+        ((com.google.android.material.card.MaterialCardView) h.itemView).setRadius(ap.getCoverRadius() * h.itemView.getResources().getDisplayMetrics().density);
+        boolean typed = ap.isShowTypeBadge() && !ContentType.MANGA.equals(r.contentType);
         h.type.setVisibility(typed ? View.VISIBLE : View.GONE);
         if (typed) h.type.setText(ContentType.label(r.contentType));
         h.itemView.setOnClickListener(v -> listener.onClick(r));

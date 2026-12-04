@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="?android:attr/colorBackground">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="16dp">
+        <ImageView android:layout_width="36dp" android:layout_height="36dp"
+            android:src="@drawable/cf_icon" android:contentDescription="ComiFountain"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Recents" android:textSize="22sp" android:textStyle="bold"
+            android:paddingStart="12dp" android:textColor="?attr/colorOnSurface"/>
+        <ImageButton android:id="@+id/recents_refresh" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_updates" android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Update library"/>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/recents_toggle"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        app:singleSelection="true" app:selectionRequired="true">
+        <Button android:id="@+id/recents_btn_updates" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Updates"/>
+        <Button android:id="@+id/recents_btn_history" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="History"/>
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/recents_progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:visibility="gone" android:max="100"/>
+
+    <TextView android:id="@+id/recents_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:paddingTop="10dp" android:paddingBottom="2dp"
+        android:textSize="12sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+
+    <FrameLayout android:id="@+id/recents_container"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+</LinearLayout>

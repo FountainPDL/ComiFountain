@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cf_purple_container">#5A1FA3</color>
+    <color name="cf_purple_on_container">#F0DBFF</color>
+    <color name="cf_red_container">#93000F</color>
+    <color name="cf_red_on_container">#FFDAD6</color>
+    <color name="cf_blue_container">#1B4CB8</color>
+    <color name="cf_blue_on_container">#D9E2FF</color>
+    <color name="cf_teal_container">#005048</color>
+    <color name="cf_teal_on_container">#B2F2EA</color>
+    <color name="cf_green_container">#1D5E28</color>
+    <color name="cf_green_on_container">#C4F0C6</color>
+    <color name="cf_orange_container">#8A4500</color>
+    <color name="cf_orange_on_container">#FFDCC0</color>
+    <color name="cf_pink_container">#8E1745</color>
+    <color name="cf_pink_on_container">#FFD9E4</color>
+    <color name="cf_amber_container">#6B4F00</color>
+    <color name="cf_amber_on_container">#FFE08C</color>
+</resources>

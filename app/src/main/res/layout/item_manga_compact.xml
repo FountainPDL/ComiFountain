@@ -5,19 +5,19 @@
 
     <ImageView android:id="@+id/manga_cover"
         android:layout_width="match_parent" android:layout_height="140dp"
-        android:scaleType="centerCrop" android:background="@color/surface_variant"/>
+        android:scaleType="centerCrop" android:background="?attr/colorSurfaceVariant"/>
 
     <TextView android:id="@+id/manga_unread_badge"
         android:layout_width="24dp" android:layout_height="24dp"
         android:layout_gravity="top|end" android:layout_margin="3dp"
         android:background="@drawable/bg_badge" android:gravity="center"
-        android:textColor="#FFFFFF" android:textSize="10sp"
+        android:textColor="@color/cf_on_scrim" android:textSize="10sp"
         android:visibility="gone"/>
 
     <TextView android:id="@+id/manga_title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="bottom" android:background="@drawable/gradient_bottom"
-        android:padding="6dp" android:textColor="#FFFFFF"
+        android:padding="6dp" android:textColor="@color/cf_on_scrim"
         android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
 
     <!-- Hidden — not shown in compact -->

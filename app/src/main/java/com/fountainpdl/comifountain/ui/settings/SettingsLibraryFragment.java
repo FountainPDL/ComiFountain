@@ -13,7 +13,9 @@ public class SettingsLibraryFragment extends BaseSettingsSubFragment {
         LinearLayout display = SettingsKit.section(ctx, c, "Display");
         SettingsKit.choice(ctx, display, "Layout", new String[]{"Grid", "List"}, new String[]{"grid", "list"},
             p::getLibDisplay, p::setLibDisplay, null);
-        SettingsKit.choice(ctx, display, "Grid columns", new String[]{"2", "3", "4"}, new String[]{"2", "3", "4"},
+        SettingsKit.choice(ctx, display, "Sort by", new String[]{"Recently read", "Title (A–Z)", "Unread count", "Recently added"},
+            new String[]{"recent", "title", "unread", "added"}, p::getLibSort, p::setLibSort, null);
+        SettingsKit.choice(ctx, display, "Grid columns", new String[]{"2", "3", "4", "5", "6"}, new String[]{"2", "3", "4", "5", "6"},
             () -> String.valueOf(p.getLibraryCols()), v -> p.setLibraryCols(Integer.parseInt(v)), null);
         SettingsKit.toggle(ctx, display, "Compact cards", null, p.isLibCompact(), p::setLibCompact);
         SettingsKit.toggle(ctx, display, "Unread badge", null, p.isShowUnread(), p::setShowUnread);

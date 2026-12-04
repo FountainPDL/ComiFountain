@@ -7,7 +7,7 @@
 
     <ImageView android:id="@+id/manga_cover"
         android:layout_width="48dp" android:layout_height="64dp"
-        android:scaleType="centerCrop" android:background="@color/surface_variant"/>
+        android:scaleType="centerCrop" android:background="?attr/colorSurfaceVariant"/>
 
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:orientation="vertical" android:paddingStart="12dp">
@@ -26,7 +26,7 @@
     <TextView android:id="@+id/manga_unread_badge"
         android:layout_width="28dp" android:layout_height="28dp"
         android:background="@drawable/bg_badge" android:gravity="center"
-        android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
+        android:textColor="@color/cf_on_scrim" android:textSize="11sp" android:textStyle="bold"
         android:visibility="gone"/>
 
 </LinearLayout>

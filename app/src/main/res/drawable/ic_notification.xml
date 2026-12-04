@@ -2,6 +2,6 @@
 <!-- Monochrome status-bar icon: crown over open book -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M3,8l3.5,3L12,4l5.5,7L21,8l-1.5,7h-15z"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M4,17h16v2H4z"/>
+    <path android:fillColor="@color/cf_on_scrim" android:pathData="M3,8l3.5,3L12,4l5.5,7L21,8l-1.5,7h-15z"/>
+    <path android:fillColor="@color/cf_on_scrim" android:pathData="M4,17h16v2H4z"/>
 </vector>

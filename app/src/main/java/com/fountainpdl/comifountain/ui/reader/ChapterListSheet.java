@@ -39,9 +39,9 @@ public class ChapterListSheet extends BottomSheetDialogFragment {
                 TextView tv = (TextView)h.itemView;
                 Chapter c = chapters.get(pos);
                 tv.setText(c.displayName());
-                if (pos == cur) { tv.setTextColor(0xFF9b30ff);
+                if (pos == cur) { tv.setTextColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(tv.getContext(), com.google.android.material.R.attr.colorPrimary));
                     tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD); }
-                else { tv.setTextColor(0xDDFFFFFF);
+                else { tv.setTextColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(tv.getContext(), com.google.android.material.R.attr.colorOnSurface));
                     tv.setTypeface(android.graphics.Typeface.DEFAULT); }
                 tv.setOnClickListener(v -> { if(sel!=null) sel.onSelect(c,pos); dismiss(); });
             }

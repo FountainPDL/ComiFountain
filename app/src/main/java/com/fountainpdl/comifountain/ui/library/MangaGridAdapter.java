@@ -28,9 +28,19 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
     public MangaGridAdapter(Listener listener) { this.listener = listener; }
 
     public void setFullList(List<Manga> list) {
-        fullList    = list != null ? list : new ArrayList<>();
+        fullList    = list != null ? new ArrayList<>(list) : new ArrayList<>();
+        sortList(fullList);
         displayList = new ArrayList<>(fullList);
         notifyDataSetChanged();
+    }
+
+    private static void sortList(List<Manga> l) {
+        String mode = com.fountainpdl.comifountain.preference.AppPreferences
+            .getInstance(com.fountainpdl.comifountain.ComiFountainApp.getInstance()).getLibSort();
+        if ("title".equals(mode)) java.util.Collections.sort(l, (a, b) -> String.valueOf(a.title).compareToIgnoreCase(String.valueOf(b.title)));
+        else if ("unread".equals(mode)) java.util.Collections.sort(l, (a, b) -> Integer.compare(b.unreadCount, a.unreadCount));
+        else if ("added".equals(mode)) java.util.Collections.sort(l, (a, b) -> Long.compare(b.addedDate, a.addedDate));
+        // "recent": the query already orders by last read
     }
 
     public void submitList(List<Manga> list) { setFullList(list); }
@@ -73,6 +83,12 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
             boolean showBadge = m.unreadCount > 0 && com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext()).isShowUnread();
             h.badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             if (showBadge) h.badge.setText(String.valueOf(m.unreadCount));
+        }
+        if (h.itemView instanceof com.google.android.material.card.MaterialCardView) {
+            com.fountainpdl.comifountain.preference.AppPreferences ap = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext());
+            ((com.google.android.material.card.MaterialCardView) h.itemView).setRadius(ap.getCoverRadius() * h.itemView.getResources().getDisplayMetrics().density);
+            View bar = h.itemView.findViewById(R.id.manga_title_bar);
+            if (bar != null) bar.setVisibility(ap.isTitleOverlay() ? View.VISIBLE : View.GONE);
         }
         if (h.cover != null)
             GlideManager.loadCover(h.cover.getContext(), m.cover, h.cover);

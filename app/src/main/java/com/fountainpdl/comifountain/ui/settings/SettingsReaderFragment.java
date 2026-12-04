@@ -17,7 +17,7 @@ public class SettingsReaderFragment extends BaseSettingsSubFragment {
             p::getReadingMode, p::setReadingMode, null);
         SettingsKit.choice(ctx, mode, "Background",
             new String[]{"Black", "Dark gray", "White"},
-            new String[]{"#000000", "#1a1a1a", "#FFFFFF"},
+            new String[]{"black", "gray", "white"},
             p::getBgColor, p::setBgColor, null);
 
         LinearLayout display = SettingsKit.section(ctx, c, "Display");
@@ -31,6 +31,9 @@ public class SettingsReaderFragment extends BaseSettingsSubFragment {
         SettingsKit.toggle(ctx, color, "Invert colors", null, p.isInvert(), p::setInvert);
 
         LinearLayout nav = SettingsKit.section(ctx, c, "Navigation");
+        SettingsKit.toggle(ctx, nav, "Show page number", null, p.isShowPageNumber(), p::setShowPageNumber);
+        SettingsKit.toggle(ctx, nav, "Invert tap zones", "Left tap = next page", p.isInvertTaps(), p::setInvertTaps);
+        SettingsKit.toggle(ctx, nav, "Double-tap to zoom", null, p.isDoubleTapZoom(), p::setDoubleTapZoom);
         SettingsKit.toggle(ctx, nav, "Volume keys", "Volume up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
     }
 }

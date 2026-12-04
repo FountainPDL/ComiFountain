@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ThemeOverlay.CF.Amoled" parent="">
+        <item name="android:colorBackground">@color/cf_amoled</item>
+        <item name="colorBackground">@color/cf_amoled</item>
+        <item name="colorSurface">@color/cf_amoled</item>
+        <item name="colorSurfaceContainerLowest">@color/cf_amoled</item>
+        <item name="colorSurfaceContainerLow">@color/cf_amoled_surface</item>
+        <item name="colorSurfaceContainer">@color/cf_amoled_container</item>
+        <item name="colorSurfaceContainerHigh">@color/cf_amoled_high</item>
+        <item name="colorSurfaceContainerHighest">@color/cf_amoled_high</item>
+        <item name="colorSurfaceVariant">@color/cf_amoled_container</item>
+    </style>
+</resources>

@@ -17,6 +17,8 @@ public class ComiFountainApp extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        com.fountainpdl.comifountain.util.CrashLog.install(this);
+        com.fountainpdl.comifountain.ui.common.ThemeHelper.applyNightMode(this);
         // Warm up DB on background thread so first query isn't cold
         new Thread(() -> AppDatabase.getInstance(this)).start();
     }

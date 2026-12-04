@@ -225,7 +225,9 @@ public class MangaDetailFragment extends Fragment {
         new Thread(() -> dm.enqueue(mangaId, java.util.Collections.singletonList(c), forced)).start();
     }
 
-    /** limit > 0: next N unread; -2: all unread; -1: everything. */
+    private static final int DL_UNSEEN = -2, DL_ALL = -1, DL_BOOKMARKED = -3;
+
+    /** limit > 0: next N unread chapters (oldest first); DL_UNSEEN / DL_ALL / DL_BOOKMARKED select by state. */
     private void downloadBatch(int limit) {
         if (ContentType.NOVEL.equals(contentType)) { ToastManager.show(requireContext(), "Novel downloads aren't supported yet"); return; }
         java.util.List<Chapter> list = new java.util.ArrayList<>(adapter.getCurrentList());
@@ -233,7 +235,8 @@ public class MangaDetailFragment extends Fragment {
         java.util.List<Chapter> pick = new java.util.ArrayList<>();
         for (Chapter c : list) {
             if (c.isDownloaded()) continue;
-            if (limit != -1 && c.isRead) continue;
+            if (limit == DL_BOOKMARKED && !c.bookmarked) continue;
+            if (limit != DL_ALL && limit != DL_BOOKMARKED && c.isRead) continue;
             pick.add(c);
         }
         if (limit > 0 && pick.size() > limit) pick = new java.util.ArrayList<>(pick.subList(0, limit));
@@ -248,11 +251,11 @@ public class MangaDetailFragment extends Fragment {
     }
 
     private void showDownloadMenu() {
-        String[] o = {"Next 5 unread", "Next 10 unread", "All unread", "All chapters", "Open Downloads"};
+        String[] o = {"Next chapter", "Next 5 chapters", "Next 10 chapters", "Next 25 chapters", "Unread", "Bookmarked", "All chapters", "Open Downloads"};
+        int[] v = {1, 5, 10, 25, DL_UNSEEN, DL_BOOKMARKED, DL_ALL, 0};
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
             .setTitle("Download").setItems(o, (d, w) -> {
-                if (w == 0) downloadBatch(5); else if (w == 1) downloadBatch(10);
-                else if (w == 2) downloadBatch(-2); else if (w == 3) downloadBatch(-1);
+                if (v[w] != 0) downloadBatch(v[w]);
                 else ((com.fountainpdl.comifountain.MainActivity) requireActivity()).pushFragment(
                     new com.fountainpdl.comifountain.ui.downloads.DownloadsFragment(), "downloads");
             }).show();

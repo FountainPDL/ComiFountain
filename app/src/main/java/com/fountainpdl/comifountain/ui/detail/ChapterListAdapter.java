@@ -19,7 +19,12 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
     public interface Listener { void onRead(Chapter c); void onDownload(Chapter c); default void onPickSource(Chapter c) {} }
 
     private java.util.Map<String, Integer> sourceCounts = new java.util.HashMap<>();
-    public void setSourceCounts(java.util.Map<String, Integer> m) { sourceCounts = m; notifyDataSetChanged(); }
+    public void setSourceCounts(java.util.Map<String, Integer> m) {
+        if (m == null) m = new java.util.HashMap<>();
+        if (m.equals(sourceCounts)) return;
+        sourceCounts = m;
+        if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), "src");
+    }
 
     private java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> dl = new java.util.HashMap<>();
     public void setDownloads(java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> next) {
@@ -45,7 +50,11 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull VH h, int pos, @NonNull java.util.List<Object> payloads) {
-        if (!payloads.isEmpty()) { bindDownload(h, getItem(pos)); return; }
+        if (!payloads.isEmpty()) {
+            bindDownload(h, getItem(pos));
+            if (payloads.contains("src")) bindSources(h, getItem(pos));
+            return;
+        }
         super.onBindViewHolder(h, pos, payloads);
     }
 
@@ -78,14 +87,17 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         h.date.setText(c.date > 0 ? FMT.format(new Date(c.date)) : "");
         h.bookmark.setVisibility(c.bookmarked ? View.VISIBLE : View.GONE);
         h.downloaded.setVisibility(View.GONE);
-        Integer n = sourceCounts.get(c.id);
-        // always offer the per-episode source picker (like choosing a server)
-        h.sources.setVisibility(View.VISIBLE);
-        h.sources.setText((n == null ? 1 : n) + ((n == null || n == 1) ? " source ▾" : " sources ▾"));
+        bindSources(h, c);
         h.sources.setOnClickListener(v -> listener.onPickSource(c));
         h.itemView.setOnClickListener(v -> listener.onRead(c));
         h.itemView.setOnLongClickListener(v -> { listener.onPickSource(c); return true; });
         h.downloadBtn.setOnClickListener(v -> listener.onDownload(c));
+    }
+
+    private void bindSources(VH h, Chapter c) {
+        Integer n = sourceCounts.get(c.id);
+        h.sources.setVisibility(View.VISIBLE);
+        h.sources.setText((n == null ? 1 : n) + ((n == null || n == 1) ? " source ▾" : " sources ▾"));
     }
 
     static class VH extends RecyclerView.ViewHolder {
@@ -104,6 +116,8 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
     private static final DiffUtil.ItemCallback<Chapter> DIFF = new DiffUtil.ItemCallback<Chapter>() {
         @Override public boolean areItemsTheSame(@NonNull Chapter a, @NonNull Chapter b) { return a.id.equals(b.id); }
         @Override public boolean areContentsTheSame(@NonNull Chapter a, @NonNull Chapter b) {
-            return a.isRead == b.isRead && a.bookmarked == b.bookmarked && a.isDownloaded() == b.isDownloaded(); }
+            return a.isRead == b.isRead && a.bookmarked == b.bookmarked && a.isDownloaded() == b.isDownloaded()
+                && a.number == b.number && a.date == b.date && a.lastPageRead == b.lastPageRead
+                && java.util.Objects.equals(a.title, b.title); }
     };
 }
