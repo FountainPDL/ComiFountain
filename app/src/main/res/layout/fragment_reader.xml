@@ -29,7 +29,7 @@
             android:id="@+id/reader_back_btn"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:src="@drawable/ic_back"
-            app:fabSize="mini" app:backgroundTint="#CC1a1a2e" app:tint="#FFFFFF"
+            app:fabSize="mini" app:backgroundTint="@color/cf_scrim_strong" app:tint="@color/cf_on_scrim"
             android:contentDescription="Back"/>
 
         <!-- Tappable chapter pill -->
@@ -42,12 +42,12 @@
             android:clickable="true" android:focusable="true">
             <TextView android:id="@+id/reader_chapter_title"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="Chapter" android:textColor="#FFFFFF"
+                android:text="Chapter" android:textColor="@color/cf_on_scrim"
                 android:textSize="14sp" android:textStyle="bold"
                 android:gravity="center" android:singleLine="true" android:ellipsize="end"/>
             <TextView android:id="@+id/reader_chapter_subtitle"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="Page 1 of 1" android:textColor="#AAFFFFFF"
+                android:text="Page 1 of 1" android:textColor="@color/cf_on_scrim_dim"
                 android:textSize="11sp" android:gravity="center"/>
         </LinearLayout>
 
@@ -56,14 +56,14 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:src="@drawable/ic_sources"
-            app:fabSize="mini" app:backgroundTint="#CC1a1a2e" app:tint="#FFFFFF"
+            app:fabSize="mini" app:backgroundTint="@color/cf_scrim_strong" app:tint="@color/cf_on_scrim"
             android:contentDescription="Choose source"/>
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/reader_settings_btn"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:src="@drawable/ic_settings"
-            app:fabSize="mini" app:backgroundTint="#CC1a1a2e" app:tint="#FFFFFF"
+            app:fabSize="mini" app:backgroundTint="@color/cf_scrim_strong" app:tint="@color/cf_on_scrim"
             android:contentDescription="Settings"/>
 
     </LinearLayout>
@@ -72,19 +72,19 @@
     <LinearLayout android:id="@+id/reader_bottom_bar"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="bottom" android:orientation="horizontal"
-        android:gravity="center_vertical" android:background="#CC000000"
+        android:gravity="center_vertical" android:background="@color/cf_scrim_strong"
         android:paddingHorizontal="12dp" android:paddingVertical="10dp"
         android:visibility="gone">
 
         <TextView android:id="@+id/reader_prev_chapter"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="‹‹" android:textColor="#FFFFFF" android:textSize="20sp"
+            android:text="‹‹" android:textColor="@color/cf_on_scrim" android:textSize="20sp"
             android:padding="8dp" android:clickable="true" android:focusable="true"
             android:contentDescription="Previous chapter"/>
 
         <TextView android:id="@+id/page_indicator"
             android:layout_width="52dp" android:layout_height="wrap_content"
-            android:textColor="#FFFFFF" android:textSize="12sp" android:gravity="center"/>
+            android:textColor="@color/cf_on_scrim" android:textSize="12sp" android:gravity="center"/>
 
         <com.google.android.material.slider.Slider
             android:id="@+id/page_slider"
@@ -95,7 +95,7 @@
 
         <TextView android:id="@+id/reader_next_chapter"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="››" android:textColor="#FFFFFF" android:textSize="20sp"
+            android:text="››" android:textColor="@color/cf_on_scrim" android:textSize="20sp"
             android:padding="8dp" android:clickable="true" android:focusable="true"
             android:contentDescription="Next chapter"/>
 

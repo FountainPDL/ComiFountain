@@ -3,6 +3,7 @@ package com.fountainpdl.comifountain.data.db;
 import androidx.lifecycle.LiveData;
 import androidx.room.*;
 import com.fountainpdl.comifountain.data.model.Chapter;
+import com.fountainpdl.comifountain.data.model.UpdateItem;
 import java.util.List;
 
 @Dao
@@ -66,6 +67,10 @@ public interface ChapterDao {
 
     @Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId")             int getTotalCount(String mangaId);
     @Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId AND is_read = 0") int getUnreadCount(String mangaId);
+    @Query("SELECT chapters.*, manga.title AS manga_title, manga.cover AS manga_cover FROM chapters JOIN manga ON manga.id = chapters.manga_id " +
+           "WHERE manga.in_library = 1 AND chapters.date > 0 ORDER BY chapters.date DESC, chapters.number DESC LIMIT 300")
+    LiveData<List<UpdateItem>> observeRecentUpdates();
+
     @Query("SELECT chapters.*, manga.title AS manga_title FROM chapters JOIN manga ON manga.id = chapters.manga_id "
          + "WHERE chapters.downloaded_date > 0 ORDER BY manga.title COLLATE NOCASE, chapters.number")
     androidx.lifecycle.LiveData<List<com.fountainpdl.comifountain.data.model.DownloadedChapter>> observeDownloaded();

@@ -1,47 +1,129 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- ── Dark (default) ────────────────────────────────────────────────── -->
+    <!-- Base theme: follows the system light/dark setting (AppCompatDelegate also lets the user force one). -->
     <style name="Theme.ComiFountain" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/cf_purple</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_purple_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_purple_on_container</item>
         <item name="colorSecondary">@color/cf_red</item>
-        <item name="android:colorBackground">@color/background_dark</item>
-        <item name="android:windowBackground">@color/background_dark</item>
-        <item name="colorSurface">@color/surface_dark</item>
-        <item name="colorOnSurface">@color/text_primary_dark</item>
-        <item name="android:navigationBarColor">@color/surface_dark</item>
-        <item name="android:statusBarColor">#00000000</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_red_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_red_on_container</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-        <item name="android:windowSplashScreenBackground">#050015</item>
+        <item name="android:windowSplashScreenBackground">@color/cf_splash_bg</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
 
-    <!-- ── AMOLED dark (pure black + purple accents) ─────────────────────── -->
-    <style name="Theme.ComiFountain.Amoled" parent="Theme.ComiFountain">
-        <item name="android:colorBackground">#000000</item>
-        <item name="android:windowBackground">#000000</item>
-        <item name="colorSurface">#0a0a0a</item>
-        <item name="colorSurfaceVariant">#111111</item>
-        <item name="android:navigationBarColor">#000000</item>
-    </style>
+    <style name="Theme.ComiFountain.Reader" parent="Theme.ComiFountain"/>
 
-    <!-- ── Light (purple + red + white) ─────────────────────────────────── -->
-    <style name="Theme.ComiFountain.Light" parent="Theme.Material3.Light.NoActionBar">
+    <style name="ThemeOverlay.CF.Primary.Purple" parent="">
         <item name="colorPrimary">@color/cf_purple</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_purple_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_purple_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Purple" parent="">
+        <item name="colorSecondary">@color/cf_purple</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_purple_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_purple_on_container</item>
+        <item name="colorTertiary">@color/cf_purple</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Red" parent="">
+        <item name="colorPrimary">@color/cf_red</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_red_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_red_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Red" parent="">
         <item name="colorSecondary">@color/cf_red</item>
-        <item name="android:colorBackground">@color/background_light</item>
-        <item name="android:windowBackground">@color/background_light</item>
-        <item name="colorSurface">#FFFFFF</item>
-        <item name="colorOnSurface">#1a1a1a</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:statusBarColor">#00000000</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_red_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_red_on_container</item>
+        <item name="colorTertiary">@color/cf_red</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Blue" parent="">
+        <item name="colorPrimary">@color/cf_blue</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_blue_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_blue_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Blue" parent="">
+        <item name="colorSecondary">@color/cf_blue</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_blue_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_blue_on_container</item>
+        <item name="colorTertiary">@color/cf_blue</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Teal" parent="">
+        <item name="colorPrimary">@color/cf_teal</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_teal_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_teal_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Teal" parent="">
+        <item name="colorSecondary">@color/cf_teal</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_teal_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_teal_on_container</item>
+        <item name="colorTertiary">@color/cf_teal</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Green" parent="">
+        <item name="colorPrimary">@color/cf_green</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_green_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_green_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Green" parent="">
+        <item name="colorSecondary">@color/cf_green</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_green_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_green_on_container</item>
+        <item name="colorTertiary">@color/cf_green</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Orange" parent="">
+        <item name="colorPrimary">@color/cf_orange</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_orange_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_orange_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Orange" parent="">
+        <item name="colorSecondary">@color/cf_orange</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_orange_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_orange_on_container</item>
+        <item name="colorTertiary">@color/cf_orange</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Pink" parent="">
+        <item name="colorPrimary">@color/cf_pink</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_pink_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_pink_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Pink" parent="">
+        <item name="colorSecondary">@color/cf_pink</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_pink_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_pink_on_container</item>
+        <item name="colorTertiary">@color/cf_pink</item>
+    </style>
+    <style name="ThemeOverlay.CF.Primary.Amber" parent="">
+        <item name="colorPrimary">@color/cf_amber</item>
+        <item name="colorOnPrimary">@color/cf_on_accent</item>
+        <item name="colorPrimaryContainer">@color/cf_amber_container</item>
+        <item name="colorOnPrimaryContainer">@color/cf_amber_on_container</item>
+    </style>
+    <style name="ThemeOverlay.CF.Secondary.Amber" parent="">
+        <item name="colorSecondary">@color/cf_amber</item>
+        <item name="colorOnSecondary">@color/cf_on_accent</item>
+        <item name="colorSecondaryContainer">@color/cf_amber_container</item>
+        <item name="colorOnSecondaryContainer">@color/cf_amber_on_container</item>
+        <item name="colorTertiary">@color/cf_amber</item>
     </style>
 
-    <!-- ── Reader (fullscreen override) ─────────────────────────────────── -->
-    <style name="Theme.ComiFountain.Reader" parent="Theme.ComiFountain">
-        <item name="android:windowFullscreen">false</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-    </style>
-
+    <!-- AMOLED: empty in light mode, pure black surfaces in dark mode (see values-night) -->
+    <style name="ThemeOverlay.CF.Amoled" parent=""/>
 </resources>

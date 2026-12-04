@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 import com.fountainpdl.comifountain.MainActivity;
+import com.fountainpdl.comifountain.R;
 import com.fountainpdl.comifountain.data.model.Chapter;
 import com.fountainpdl.comifountain.data.model.Page;
 import com.fountainpdl.comifountain.databinding.FragmentReaderBinding;
@@ -84,8 +85,8 @@ public class ReaderFragment extends Fragment {
         vm = new ViewModelProvider(this).get(ReaderViewModel.class);
         prefs = AppPreferences.getInstance(requireContext());
         animate = prefs.isPageAnim();
-        try { binding.getRoot().setBackgroundColor(android.graphics.Color.parseColor(prefs.getBgColor())); }
-        catch (Exception ignored) { }
+        binding.getRoot().setBackgroundColor(requireContext().getColor(
+            "white".equals(prefs.getBgColor()) ? R.color.cf_reader_white : "gray".equals(prefs.getBgColor()) ? R.color.cf_reader_gray : R.color.cf_reader_black));
 
         if (prefs.isKeepScreen())
             requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -145,6 +146,7 @@ public class ReaderFragment extends Fragment {
             if (!left && !right) { toggleBars(); return; }
             // in right-to-left the left edge moves forward
             boolean forward = rtl ? left : right;
+            if (prefs.isInvertTaps()) forward = !forward;
             if (forward) goNextPage(); else goPrevPage();
         }
     }
@@ -397,7 +399,9 @@ public class ReaderFragment extends Fragment {
     // ── Bars ──────────────────────────────────────────────────────────────────
 
     private void updatePageIndicator(int current, int total) {
-        if (binding != null) binding.pageIndicator.setText(current + " / " + total);
+        if (binding == null) return;
+        binding.pageIndicator.setVisibility(prefs == null || prefs.isShowPageNumber() ? View.VISIBLE : View.GONE);
+        binding.pageIndicator.setText(current + " / " + total);
     }
 
     private void toggleBars() { if (barsVisible) hideBars(); else showBars(); }

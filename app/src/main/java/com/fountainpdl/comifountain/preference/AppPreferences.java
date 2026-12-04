@@ -71,12 +71,49 @@ public class AppPreferences {
     public String  getShiftColor2()     { return p.getString(KEY_SHIFT_COLOR2, "#e63946"); }
     public int     getShiftSpeed()      { return p.getInt(KEY_SHIFT_SPEED, 8); }
     public int     getShiftAngle()      { return p.getInt(KEY_SHIFT_ANGLE, 45); }
+    // Appearance (v2 theme system)
+    /** system | light | dark */
+    public String  getThemeMode() {
+        String v = p.getString("theme_mode", null);
+        if (v != null) return v;
+        String old = p.getString(KEY_THEME, "system");
+        return "light".equals(old) ? "light" : ("dark".equals(old) || "amoled".equals(old)) ? "dark" : "system";
+    }
+    public boolean isAmoled()           { return p.contains("amoled") ? p.getBoolean("amoled", false) : "amoled".equals(p.getString(KEY_THEME, "")); }
+    /** solid | dual | material-you */
+    public String  getAccentStyle() {
+        String v = p.getString("accent_style", "solid");
+        return "dual-shift".equals(v) ? "dual" : v;
+    }
+    public String  getAccent()          { return p.getString("accent", "purple"); }
+    public String  getAccent2()         { return p.getString("accent2", "red"); }
+    public boolean isShiftAnim()        { return p.getBoolean("shift_anim", true); }
+    public String  getStartTab()        { return p.getString("start_tab", "library"); }
+    /** labeled | selected | unlabeled */
+    public String  getNavLabels()       { return p.getString("nav_labels", "labeled"); }
+    public int     getCoverRadius()     { return p.getInt("cover_radius", 12); }
+    public boolean isTitleOverlay()     { return p.getBoolean("title_overlay", true); }
+    public boolean isConfirmExit()      { return p.getBoolean("confirm_exit", false); }
+    public boolean isShowPageNumber()   { return p.getBoolean("show_page_number", true); }
+    public boolean isInvertTaps()       { return p.getBoolean("invert_taps", false); }
+    public boolean isDoubleTapZoom()    { return p.getBoolean("double_tap_zoom", true); }
+    public boolean isShowSourceBadge()  { return p.getBoolean("show_source_badge", true); }
+    public boolean isShowTypeBadge()    { return p.getBoolean("show_type_badge", true); }
+    public String  getLibSort()         { return p.getString("lib_sort", "recent"); }
+    public boolean isUpdatesOnlyUnread(){ return p.getBoolean("updates_unread_only", false); }
     // Reader
     public String  getReadingMode()     { return p.getString(KEY_READING_MODE, "rtl"); }
     public boolean isGrayscale()        { return p.getBoolean(KEY_GRAYSCALE, false); }
     public boolean isInvert()           { return p.getBoolean(KEY_INVERT, false); }
     public boolean isCropBorders()      { return p.getBoolean(KEY_CROP_BORDERS, false); }
-    public String  getBgColor()         { return p.getString(KEY_BG_COLOR, "#000000"); }
+    /** "black" | "gray" | "white" (older versions stored a hex value). */
+    public String  getBgColor() {
+        String v = p.getString(KEY_BG_COLOR, "black");
+        if ("#FFFFFF".equalsIgnoreCase(v)) return "white";
+        if ("#1a1a1a".equalsIgnoreCase(v)) return "gray";
+        if (v.startsWith("#")) return "black";
+        return v;
+    }
     public boolean isPreload()          { return p.getBoolean(KEY_PRELOAD, true); }
     public boolean isKeepScreen()       { return p.getBoolean(KEY_KEEP_SCREEN, true); }
     public boolean isFullscreen()       { return p.getBoolean(KEY_FULLSCREEN, true); }
@@ -147,4 +184,24 @@ public class AppPreferences {
 
     private void s(String k, String v) { p.edit().putString(k, v).apply(); }
     private void b(String k, boolean v){ p.edit().putBoolean(k, v).apply(); }
+
+    // v2 setters
+    public void setThemeMode(String v)      { s("theme_mode", v); }
+    public void setAmoled(boolean v)        { b("amoled", v); }
+    public void setAccentStyle(String v)    { s("accent_style", v); }
+    public void setAccent(String v)         { s("accent", v); }
+    public void setAccent2(String v)        { s("accent2", v); }
+    public void setShiftAnim(boolean v)     { b("shift_anim", v); }
+    public void setStartTab(String v)       { s("start_tab", v); }
+    public void setNavLabels(String v)      { s("nav_labels", v); }
+    public void setCoverRadius(int v)       { p.edit().putInt("cover_radius", v).apply(); }
+    public void setTitleOverlay(boolean v)  { b("title_overlay", v); }
+    public void setConfirmExit(boolean v)   { b("confirm_exit", v); }
+    public void setShowPageNumber(boolean v){ b("show_page_number", v); }
+    public void setInvertTaps(boolean v)    { b("invert_taps", v); }
+    public void setDoubleTapZoom(boolean v) { b("double_tap_zoom", v); }
+    public void setShowSourceBadge(boolean v){ b("show_source_badge", v); }
+    public void setShowTypeBadge(boolean v) { b("show_type_badge", v); }
+    public void setLibSort(String v)        { s("lib_sort", v); }
+    public void setUpdatesOnlyUnread(boolean v){ b("updates_unread_only", v); }
 }

@@ -336,6 +336,9 @@ public class MangaRepository {
     public void recordHistory(String mangaId, String chapterId) {
         exec.execute(() -> historyDao.insert(new HistoryEntry(mangaId, chapterId)));
     }
+    public LiveData<List<com.fountainpdl.comifountain.data.model.HistoryItem>> getHistoryItems() { return historyDao.getRecentItems(); }
+    public void deleteHistory(int id) { exec.execute(() -> historyDao.deleteById(id)); }
+    public LiveData<List<com.fountainpdl.comifountain.data.model.UpdateItem>> observeRecentUpdates() { return chapterDao.observeRecentUpdates(); }
     public void clearHistory()                     { exec.execute(historyDao::clearAll); }
     public void clearHistoryForManga(String id)    { exec.execute(() -> historyDao.clearForManga(id)); }
 

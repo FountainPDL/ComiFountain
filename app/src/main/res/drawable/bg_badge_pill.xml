@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#CC7b20df"/>
+    <solid android:color="@color/cf_badge_pill"/>
     <corners android:radius="12dp"/>
 </shape>

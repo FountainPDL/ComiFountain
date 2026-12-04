@@ -15,11 +15,11 @@
     </LinearLayout>
     <com.google.android.material.tabs.TabLayout android:id="@+id/dl_tabs"
         android:layout_width="match_parent" android:layout_height="wrap_content" app:tabMode="fixed"
-        app:tabIndicatorColor="@color/cf_purple" app:tabSelectedTextColor="@color/cf_purple"/>
+        app:tabIndicatorColor="?attr/colorPrimary" app:tabSelectedTextColor="?attr/colorPrimary"/>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/dl_recycler"
             android:layout_width="match_parent" android:layout_height="match_parent"/>
-        <TextView android:id="@+id/dl_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_gravity="center" android:gravity="center" android:padding="32dp" android:alpha="0.6"/>
+        <com.fountainpdl.comifountain.ui.common.EmptyStateView android:id="@+id/dl_empty" android:tag="icon"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center"/>
     </FrameLayout>
 </LinearLayout>

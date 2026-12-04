@@ -8,13 +8,14 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:padding="12dp">
+        <ImageView android:layout_width="44dp" android:layout_height="32dp"
+            android:src="@drawable/cf_logo" android:contentDescription="ComiFountain"/>
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="Library"
-            android:textSize="22sp" android:textStyle="bold"/>
+            android:layout_weight="1" android:text="Library" android:paddingStart="8dp"
+            android:textSize="24sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
         <ImageButton android:id="@+id/downloads_btn"
             android:layout_width="36dp" android:layout_height="36dp"
             android:src="@drawable/ic_download"
-            android:tint="?android:attr/textColorPrimary"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Downloads"/>
         <ImageButton android:id="@+id/toggle_list"
@@ -33,7 +34,7 @@
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/library_tabs"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        app:tabMode="fixed" app:tabIndicatorColor="@color/cf_purple" app:tabSelectedTextColor="@color/cf_purple"/>
+        app:tabMode="fixed" app:tabIndicatorColor="?attr/colorPrimary" app:tabSelectedTextColor="?attr/colorPrimary"/>
 
     <!-- Search -->
     <EditText android:id="@+id/search_library"
@@ -60,10 +61,9 @@
             android:padding="8dp" android:clipToPadding="false"/>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <TextView android:id="@+id/empty_state"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="No manga in library.\nBrowse Sources to add some!"
-        android:textAlignment="center" android:gravity="center"
-        android:padding="32dp" android:visibility="gone"/>
+    <com.fountainpdl.comifountain.ui.common.EmptyStateView android:id="@+id/empty_state"
+        android:tag="logo" android:text="Your library is empty.
+Search a title and tap Add to Library."
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone"/>
 
 </LinearLayout>

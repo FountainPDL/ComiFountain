@@ -43,6 +43,10 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         h.image.setScale(1f, false);
         ReaderFilters.apply(h.image, grayscale, invert);
 
+        if (!com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.image.getContext()).isDoubleTapZoom())
+            h.image.setOnDoubleTapListener(new android.view.GestureDetector.SimpleOnGestureListener() {
+                @Override public boolean onDoubleTap(android.view.MotionEvent e) { return true; }
+            });
         // PhotoView swallows touches, so taps have to come from it (a parent touch listener never sees them)
         h.image.setOnViewTapListener((v, x, y) -> {
             if (tapListener != null && v.getWidth() > 0 && v.getHeight() > 0)

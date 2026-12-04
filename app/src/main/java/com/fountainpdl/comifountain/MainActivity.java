@@ -26,7 +26,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String TAG_HISTORY  = "history";
 
     @Override protected void onCreate(Bundle saved) {
-        ThemeHelper.applyTheme(this);
+        ThemeHelper.apply(this);
         super.onCreate(saved);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
@@ -44,11 +44,24 @@ public class MainActivity extends AppCompatActivity {
                     binding.bottomNav.setSelectedItemId(R.id.nav_library);
                     return;
                 }
+                if (com.fountainpdl.comifountain.preference.AppPreferences.getInstance(MainActivity.this).isConfirmExit()
+                        && System.currentTimeMillis() - lastBack > 2000) {
+                    lastBack = System.currentTimeMillis();
+                    com.fountainpdl.comifountain.ui.common.ToastManager.show(MainActivity.this, "Press back again to exit");
+                    return;
+                }
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
             }
         });
-        if (saved == null) { showFragment(TAG_LIBRARY); autoUpdateLibrary(); }
+        applyNavLabels();
+        if (saved == null) {
+            String start = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(this).getStartTab();
+            int id = "updates".equals(start) ? R.id.nav_updates : "search".equals(start) ? R.id.nav_search
+                   : "sources".equals(start) ? R.id.nav_sources : R.id.nav_library;
+            binding.bottomNav.setSelectedItemId(id);   // also shows the matching fragment
+            autoUpdateLibrary();
+        }
     }
 
     /** At most every 6 hours, refresh all library titles in the background. */
@@ -64,6 +77,16 @@ public class MainActivity extends AppCompatActivity {
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
             new com.fountainpdl.comifountain.search.LibraryUpdater(this,
                 ((ComiFountainApp) getApplication()).getRepository()).run(null), 20_000);
+    }
+
+    private long lastBack = 0;
+
+    private void applyNavLabels() {
+        String m = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(this).getNavLabels();
+        binding.bottomNav.setLabelVisibilityMode("unlabeled".equals(m)
+            ? com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_UNLABELED
+            : "selected".equals(m) ? com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_SELECTED
+            : com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED);
     }
 
     private void setupNav() {
@@ -117,7 +140,7 @@ public class MainActivity extends AppCompatActivity {
             case TAG_LIBRARY:  return new LibraryFragment();
             case TAG_SEARCH:   return new SearchFragment();
             case TAG_SOURCES:  return new SourcesFragment();
-            case TAG_UPDATES:  return new UpdatesFragment();
+            case TAG_UPDATES:  return new com.fountainpdl.comifountain.ui.updates.RecentsFragment();
             case TAG_SETTINGS: return new SettingsFragment();
             case TAG_HISTORY:  return new HistoryFragment();
             default:           return new LibraryFragment();

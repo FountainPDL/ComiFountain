@@ -1,37 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand -->
+    <!-- Accent palettes: every colour the app uses lives here; layouts and code only use theme attributes. -->
     <color name="cf_purple">#9b30ff</color>
-    <color name="cf_purple_dark">#7b20df</color>
+    <color name="cf_purple_container">#EBD6FF</color>
+    <color name="cf_purple_on_container">#2E0059</color>
     <color name="cf_red">#e63946</color>
-    <color name="cf_red_dark">#c62030</color>
+    <color name="cf_red_container">#FFDAD8</color>
+    <color name="cf_red_on_container">#410005</color>
+    <color name="cf_blue">#2f6fed</color>
+    <color name="cf_blue_container">#D9E2FF</color>
+    <color name="cf_blue_on_container">#001945</color>
+    <color name="cf_teal">#00897b</color>
+    <color name="cf_teal_container">#B2F2EA</color>
+    <color name="cf_teal_on_container">#00201C</color>
+    <color name="cf_green">#3d9a4a</color>
+    <color name="cf_green_container">#C4F0C6</color>
+    <color name="cf_green_on_container">#00210A</color>
+    <color name="cf_orange">#e8740c</color>
+    <color name="cf_orange_container">#FFDCC0</color>
+    <color name="cf_orange_on_container">#2E1500</color>
+    <color name="cf_pink">#d6336c</color>
+    <color name="cf_pink_container">#FFD9E4</color>
+    <color name="cf_pink_on_container">#3E001D</color>
+    <color name="cf_amber">#c79100</color>
+    <color name="cf_amber_container">#FFE08C</color>
+    <color name="cf_amber_on_container">#261A00</color>
 
-    <!-- Dark surfaces -->
-    <color name="background_dark">#121212</color>
-    <color name="surface_dark">#1e1e2e</color>
-    <color name="surface_variant">#2d2d44</color>
-    <color name="surface_elevated">#252535</color>
-
-    <!-- Light surfaces -->
-    <color name="background_light">#F8F8FF</color>
-    <color name="surface_light">#FFFFFF</color>
-    <color name="surface_light_variant">#F0ECF8</color>
-
-    <!-- AMOLED -->
-    <color name="background_amoled">#000000</color>
-    <color name="surface_amoled">#0a0a0a</color>
-
-    <!-- Text -->
-    <color name="text_primary_dark">#FFFFFFFF</color>
-    <color name="text_secondary_dark">#B3FFFFFF</color>
-    <color name="text_primary_light">#1a1a1a</color>
-    <color name="text_secondary_light">#666666</color>
-
-    <!-- UI -->
-    <color name="ripple_accent">#339b30ff</color>
-    <color name="divider_dark">#33FFFFFF</color>
-    <color name="divider_light">#1A000000</color>
-    <color name="badge_bg">@color/cf_purple</color>
-    <color name="transparent">#00000000</color>
-    <color name="reader_overlay">#AA000000</color>
+    <color name="cf_on_accent">#FFFFFF</color>
+    <!-- Overlays drawn on top of cover art / pages (must stay light-on-dark in every theme) -->
+    <color name="cf_on_scrim">#FFFFFF</color>
+    <color name="cf_on_scrim_dim">#B3FFFFFF</color>
+    <color name="cf_scrim">#99000000</color>
+    <color name="cf_scrim_strong">#CC000000</color>
+    <color name="cf_scrim_clear">#00000000</color>
+    <color name="cf_badge_pill">#99000000</color>
+    <color name="cf_success">#2E9E57</color>
+    <color name="cf_error">#E5484D</color>
+    <color name="cf_splash_bg">#14091F</color>
+    <!-- Reader page backgrounds -->
+    <color name="cf_reader_black">#000000</color>
+    <color name="cf_reader_gray">#1A1A1A</color>
+    <color name="cf_reader_white">#FFFFFF</color>
+    <!-- AMOLED surfaces (used only by the dark-mode overlay) -->
+    <color name="cf_amoled">#000000</color>
+    <color name="cf_amoled_surface">#0A0A0A</color>
+    <color name="cf_amoled_container">#141414</color>
+    <color name="cf_amoled_high">#1C1C1C</color>
 </resources>
