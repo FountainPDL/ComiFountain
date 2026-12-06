@@ -25,6 +25,19 @@ public class MainActivity extends AppCompatActivity {
     public static final String TAG_SETTINGS = "settings";
     public static final String TAG_HISTORY  = "history";
 
+    /** App-wide text size (Settings -> General). Applied by overriding the font scale of this activity's configuration. */
+    @Override protected void attachBaseContext(android.content.Context base) {
+        try {
+            int pct = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(base).getFontScale();
+            if (pct != 100) {
+                android.content.res.Configuration cfg = new android.content.res.Configuration(base.getResources().getConfiguration());
+                cfg.fontScale = base.getResources().getConfiguration().fontScale * pct / 100f;
+                base = base.createConfigurationContext(cfg);
+            }
+        } catch (Throwable ignored) { }
+        super.attachBaseContext(base);
+    }
+
     @Override protected void onCreate(Bundle saved) {
         ThemeHelper.apply(this);
         super.onCreate(saved);

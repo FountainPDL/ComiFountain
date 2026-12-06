@@ -27,7 +27,9 @@ public final class CrashLog {
                 pw.flush();
                 try (FileWriter fw = new FileWriter(new File(app.getFilesDir(), FILE), false)) { fw.write(sw.toString()); }
             } catch (Throwable ignored) { }
-            if (prev != null) prev.uncaughtException(t, e);
+            // A crash on a BACKGROUND thread (a source parser, a download, a sync) is logged and that thread simply ends;
+            // only a crash on the UI thread takes the app down.
+            if (t == android.os.Looper.getMainLooper().getThread() && prev != null) prev.uncaughtException(t, e);
         });
     }
 

@@ -44,6 +44,7 @@ public interface ChapterDao {
 
     @Query("UPDATE chapters SET is_read = 1 WHERE id = :id")   void markRead(String id);
     @Query("UPDATE chapters SET is_read = 0 WHERE id = :id")   void markUnread(String id);
+    @Query("UPDATE chapters SET is_read = 1 WHERE manga_id = :mangaId AND number < :number") void markPreviousRead(String mangaId, float number);
     @Query("UPDATE chapters SET is_read = 1 WHERE manga_id = :mangaId") void markAllRead(String mangaId);
     @Query("UPDATE chapters SET is_read = 0 WHERE manga_id = :mangaId") void markAllUnread(String mangaId);
 

@@ -11,7 +11,7 @@ public class DownloadService extends Service {
     @Override public void onCreate() { super.onCreate(); makeChannel(); }
     @Override public int onStartCommand(Intent i, int f, int id) {
         startForeground(1, new NotificationCompat.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_updates).setContentTitle("ComiFountain")
+            .setSmallIcon(R.drawable.ic_download).setContentTitle("ComiFountain")
             .setContentText("Downloading…").build());
         return START_NOT_STICKY;
     }

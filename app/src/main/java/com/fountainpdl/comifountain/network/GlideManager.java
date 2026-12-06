@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class GlideManager {
 
-    private static final String UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36";
+    private static final String UA = com.fountainpdl.comifountain.network.HttpClient.UA;
     /** host (e.g. "toonily.com") -> site base URL used as Referer. */
     private static final Map<String, String> HOST_REFERERS = new ConcurrentHashMap<>();
 
@@ -44,8 +44,7 @@ public class GlideManager {
             .placeholder(R.drawable.ic_manga_placeholder)
             .error(R.drawable.ic_manga_placeholder)
             .diskCacheStrategy(DiskCacheStrategy.ALL)
-            .override(360, 540)          // covers are thumbnails: never decode them at full size
-            .format(com.bumptech.glide.load.DecodeFormat.PREFER_RGB_565)
+            .override(540, 810)          // sharp on 2-3 column grids without decoding huge originals
             .centerCrop()
             .into(into);
     }

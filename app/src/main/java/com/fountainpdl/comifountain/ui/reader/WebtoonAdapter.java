@@ -59,6 +59,8 @@ public class WebtoonAdapter extends RecyclerView.Adapter<WebtoonAdapter.VH> {
         com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> rb = Glide.with(h.image.getContext())
             .load(loadTarget)
             .diskCacheStrategy(DiskCacheStrategy.ALL);
+        int w2 = h.image.getResources().getDisplayMetrics().widthPixels * 2;   // 2x screen width = crisp, still bounded
+        rb = rb.override(w2, 30000).downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.AT_LEAST);
         if (crop) rb = rb.transform(new CropBordersTransformation());
         rb.listener(new RequestListener<android.graphics.drawable.Drawable>() {
                 @Override public boolean onLoadFailed(@Nullable GlideException e,

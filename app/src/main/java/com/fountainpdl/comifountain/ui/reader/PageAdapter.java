@@ -57,6 +57,8 @@ public class PageAdapter extends RecyclerView.Adapter<PageAdapter.VH> {
         com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> rb = Glide.with(h.image.getContext())
             .load(GlideManager.target(page.getLoadPath(), page.referer))
             .diskCacheStrategy(DiskCacheStrategy.ALL);
+        // full resolution for zooming (default Glide would shrink the page to the view size and look soft)
+        rb = rb.override(3200, 3200).downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.AT_LEAST);
         if (crop) rb = rb.transform(new CropBordersTransformation());
         rb.listener(new RequestListener<android.graphics.drawable.Drawable>() {
                 @Override public boolean onLoadFailed(@Nullable GlideException e, Object m,

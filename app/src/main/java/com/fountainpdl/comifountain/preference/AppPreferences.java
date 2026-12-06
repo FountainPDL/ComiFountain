@@ -71,6 +71,22 @@ public class AppPreferences {
     public String  getShiftColor2()     { return p.getString(KEY_SHIFT_COLOR2, "#e63946"); }
     public int     getShiftSpeed()      { return p.getInt(KEY_SHIFT_SPEED, 8); }
     public int     getShiftAngle()      { return p.getInt(KEY_SHIFT_ANGLE, 45); }
+    public int     getImageCacheMb()    { return p.getInt("image_cache_mb", 512); }
+    public void    setImageCacheMb(int v) { p.edit().putInt("image_cache_mb", v).apply(); }
+    public int     getFontScale()       { return p.getInt("font_scale", 100); }
+    public void    setFontScale(int v)  { p.edit().putInt("font_scale", v).apply(); }
+    /** none | read | bookmark | download */
+    public String  getSwipeLeft()       { return p.getString("chapter_swipe_left", "bookmark"); }
+    public String  getSwipeRight()      { return p.getString("chapter_swipe_right", "read"); }
+    /** menu | source */
+    public String  getChapterLongPress(){ return p.getString("chapter_long_press", "menu"); }
+    public void    setSwipeLeft(String v)  { s("chapter_swipe_left", v); }
+    public void    setSwipeRight(String v) { s("chapter_swipe_right", v); }
+    public void    setChapterLongPress(String v) { s("chapter_long_press", v); }
+    public boolean isHideReadChapters() { return p.getBoolean("hide_read_chapters", false); }
+    public void    setHideReadChapters(boolean v) { b("hide_read_chapters", v); }
+    public boolean isChapterAscending() { return p.getBoolean("chapter_ascending", false); }
+    public void    setChapterAscending(boolean v) { b("chapter_ascending", v); }
     // Appearance (v2 theme system)
     /** system | light | dark */
     public String  getThemeMode() {
@@ -128,7 +144,7 @@ public class AppPreferences {
     public boolean isShowDownloaded()   { return p.getBoolean(KEY_SHOW_DOWNLOADED, true); }
     // Download
     public String  getDownloadLocation(){ return p.getString(KEY_DOWNLOAD_LOCATION, null); }
-    public String  getDownloadQuality() { return p.getString(KEY_DOWNLOAD_QUALITY, "original"); }
+    public String  getDownloadQuality() { return "saver".equals(p.getString(KEY_DOWNLOAD_QUALITY, "original")) ? "saver" : "original"; }
     public boolean isAutoDeleteRead()   { return p.getBoolean(KEY_AUTO_DELETE_READ, false); }
     public boolean isWifiOnly()         { return p.getBoolean(KEY_WIFI_ONLY, false); }
     // Content

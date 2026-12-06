@@ -1,5 +1,8 @@
 package com.fountainpdl.comifountain.ui.detail;
 
+import com.fountainpdl.comifountain.preference.AppPreferences;
+import com.fountainpdl.comifountain.ComiFountainApp;
+import com.fountainpdl.comifountain.data.MangaRepository;
 import android.os.Bundle;
 import android.text.Html;
 import android.view.*;
@@ -64,13 +67,18 @@ public class MangaDetailFragment extends Fragment {
             binding.detailDescription.setMaxLines(binding.detailDescription.getMaxLines() == 4 ? Integer.MAX_VALUE : 4));
 
         adapter = new ChapterListAdapter(new ChapterListAdapter.Listener() {
-            @Override public void onRead(Chapter c)       { openReader(c, vm.sourceFilter.getValue()); }
+            @Override public void onRead(Chapter c)       { openReader(c, c.isDownloaded() ? null : vm.sourceFilter.getValue()); }
             @Override public void onDownload(Chapter c)   { download(c); }
             @Override public void onPickSource(Chapter c) { pickSourceForChapter(c); }
+            @Override public void onLongPress(Chapter c) {
+                if ("source".equals(AppPreferences.getInstance(requireContext()).getChapterLongPress())) pickSourceForChapter(c);
+                else showChapterMenu(c);
+            }
         });
         binding.chapterRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.chapterRecycler.setAdapter(adapter);
         binding.downloadMenuBtn.setOnClickListener(v -> showDownloadMenu());
+        attachSwipe();
         com.fountainpdl.comifountain.download.DownloadManager.getInstance(requireContext()).items()
             .observe(getViewLifecycleOwner(), list -> {
                 java.util.Map<String, com.fountainpdl.comifountain.download.DownloadManager.Item> m = new java.util.HashMap<>();
@@ -87,13 +95,21 @@ public class MangaDetailFragment extends Fragment {
             if (m.description != null && !m.description.isEmpty())
                 binding.detailDescription.setText(Html.fromHtml(m.description, Html.FROM_HTML_MODE_COMPACT));
             GlideManager.loadCover(requireContext(), m.cover, binding.detailCover);
+            binding.detailCover.setOnClickListener(x -> {
+                if (m.cover != null && !m.cover.isEmpty())
+                    com.fountainpdl.comifountain.ui.common.CoverViewerDialog.show(getParentFragmentManager(), m.cover, m.title, m.url);
+            });
             binding.libraryBtn.setText(m.inLibrary ? "✓ In Library" : "Add to Library");
         });
 
         vm.chapters.observe(getViewLifecycleOwner(), list -> {
             if (list == null) return;
             currentChapters = list;
-            adapter.submitList(new ArrayList<>(list));
+            AppPreferences ap = AppPreferences.getInstance(requireContext());
+            List<Chapter> shown = new ArrayList<>(list);
+            if (ap.isHideReadChapters()) { List<Chapter> keep = new ArrayList<>(); for (Chapter c : shown) if (!c.isRead) keep.add(c); shown = keep; }
+            if (ap.isChapterAscending()) java.util.Collections.reverse(shown);
+            adapter.submitList(shown);
             binding.chapterCount.setText(list.size() + " chapters");
             boolean busy = Boolean.TRUE.equals(vm.refreshing.getValue());
             binding.emptyChapters.setVisibility(list.isEmpty() && !busy ? View.VISIBLE : View.GONE);
@@ -250,6 +266,91 @@ public class MangaDetailFragment extends Fragment {
         }).start();
     }
 
+    // ── Chapter options + swipe gestures ─────────────────────────────────────
+
+    private String actionLabel(String a, Chapter c) {
+        switch (a) {
+            case "read":     return c.isRead ? "Mark unread" : "Mark read";
+            case "bookmark": return c.bookmarked ? "Remove bookmark" : "Bookmark";
+            case "download": return c.isDownloaded() ? "Delete download" : "Download";
+            default:         return "";
+        }
+    }
+
+    private void doAction(String a, Chapter c) {
+        MangaRepository repo = ComiFountainApp.getInstance().getRepository();
+        switch (a) {
+            case "read":     if (c.isRead) repo.markChapterUnread(c.id, mangaId); else repo.markChapterRead(c.id, mangaId); break;
+            case "bookmark": repo.setBookmark(c.id, !c.bookmarked); break;
+            case "download": download(c); break;
+            default: break;
+        }
+    }
+
+    private void showChapterMenu(Chapter c) {
+        List<String> labels = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        labels.add("Read"); acts.add(() -> openReader(c, c.isDownloaded() ? null : vm.sourceFilter.getValue()));
+        labels.add(actionLabel("read", c)); acts.add(() -> doAction("read", c));
+        labels.add(actionLabel("bookmark", c)); acts.add(() -> doAction("bookmark", c));
+        labels.add(actionLabel("download", c)); acts.add(() -> doAction("download", c));
+        labels.add("Mark previous chapters as read");
+        acts.add(() -> ComiFountainApp.getInstance().getRepository().markPreviousRead(mangaId, c.number));
+        labels.add("Choose source…"); acts.add(() -> pickSourceForChapter(c));
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+            .setTitle(c.displayName())
+            .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run()).show();
+    }
+
+    private void attachSwipe() {
+        final AppPreferences prefs = AppPreferences.getInstance(requireContext());
+        final android.content.Context ctx = requireContext();
+        final android.graphics.Paint bg = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Paint tx = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        bg.setColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(ctx, com.google.android.material.R.attr.colorPrimaryContainer));
+        tx.setColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(ctx, com.google.android.material.R.attr.colorOnPrimaryContainer));
+        tx.setTextSize(14 * ctx.getResources().getDisplayMetrics().scaledDensity);
+        tx.setFakeBoldText(true);
+        new androidx.recyclerview.widget.ItemTouchHelper(new androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(0,
+                androidx.recyclerview.widget.ItemTouchHelper.LEFT | androidx.recyclerview.widget.ItemTouchHelper.RIGHT) {
+            @Override public boolean onMove(@NonNull androidx.recyclerview.widget.RecyclerView r, @NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder a, @NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder b) { return false; }
+            private String actionFor(int dir) {
+                return dir == androidx.recyclerview.widget.ItemTouchHelper.LEFT ? prefs.getSwipeLeft() : prefs.getSwipeRight();
+            }
+            @Override public int getSwipeDirs(@NonNull androidx.recyclerview.widget.RecyclerView r, @NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder h) {
+                int d = 0;
+                if (!"none".equals(prefs.getSwipeLeft()))  d |= androidx.recyclerview.widget.ItemTouchHelper.LEFT;
+                if (!"none".equals(prefs.getSwipeRight())) d |= androidx.recyclerview.widget.ItemTouchHelper.RIGHT;
+                return d;
+            }
+            @Override public float getSwipeThreshold(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder h) { return 0.35f; }
+            @Override public void onSwiped(@NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder h, int dir) {
+                int pos = h.getBindingAdapterPosition();
+                if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return;
+                Chapter c = adapter.getCurrentList().get(pos);
+                doAction(actionFor(dir), c);
+                adapter.notifyItemChanged(pos);   // snap the row back
+            }
+            @Override public void onChildDraw(@NonNull android.graphics.Canvas cv, @NonNull androidx.recyclerview.widget.RecyclerView r,
+                    @NonNull androidx.recyclerview.widget.RecyclerView.ViewHolder h, float dX, float dY, int state, boolean active) {
+                View v = h.itemView;
+                int pos = h.getBindingAdapterPosition();
+                if (dX != 0 && pos >= 0 && pos < adapter.getCurrentList().size()) {
+                    boolean right = dX > 0;
+                    String label = actionLabel(actionFor(right ? androidx.recyclerview.widget.ItemTouchHelper.RIGHT : androidx.recyclerview.widget.ItemTouchHelper.LEFT),
+                                               adapter.getCurrentList().get(pos));
+                    if (right) cv.drawRect(v.getLeft(), v.getTop(), v.getLeft() + dX, v.getBottom(), bg);
+                    else       cv.drawRect(v.getRight() + dX, v.getTop(), v.getRight(), v.getBottom(), bg);
+                    float ty = v.getTop() + v.getHeight() / 2f - (tx.descent() + tx.ascent()) / 2f;
+                    float pad = 24 * ctx.getResources().getDisplayMetrics().density;
+                    if (right) cv.drawText(label, v.getLeft() + pad, ty, tx);
+                    else cv.drawText(label, v.getRight() - pad - tx.measureText(label), ty, tx);
+                }
+                super.onChildDraw(cv, r, h, dX, dY, state, active);
+            }
+        }).attachToRecyclerView(binding.chapterRecycler);
+    }
+
     private void showDownloadMenu() {
         String[] o = {"Next chapter", "Next 5 chapters", "Next 10 chapters", "Next 25 chapters", "Unread", "Bookmarked", "All chapters", "Open Downloads"};
         int[] v = {1, 5, 10, 25, DL_UNSEEN, DL_BOOKMARKED, DL_ALL, 0};
@@ -280,6 +381,7 @@ public class MangaDetailFragment extends Fragment {
 
     private void openReader(Chapter chapter, @Nullable String forcedSource) {
         if (!(getActivity() instanceof MainActivity)) return;
+        if (chapter.isDownloaded()) forcedSource = null;   // downloaded = read the saved pages, no source involved
         Fragment f = ContentType.NOVEL.equals(contentType)
             ? NovelReaderFragment.newInstance(mangaId, chapter.id, forcedSource)
             : ReaderFragment.newInstance(mangaId, chapter.id, forcedSource);

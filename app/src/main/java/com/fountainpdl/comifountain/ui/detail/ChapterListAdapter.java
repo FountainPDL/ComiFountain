@@ -16,7 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.VH> {
-    public interface Listener { void onRead(Chapter c); void onDownload(Chapter c); default void onPickSource(Chapter c) {} }
+    public interface Listener { void onRead(Chapter c); void onDownload(Chapter c); default void onPickSource(Chapter c) {} default void onLongPress(Chapter c) {} }
 
     private java.util.Map<String, Integer> sourceCounts = new java.util.HashMap<>();
     public void setSourceCounts(java.util.Map<String, Integer> m) {
@@ -90,7 +90,7 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         bindSources(h, c);
         h.sources.setOnClickListener(v -> listener.onPickSource(c));
         h.itemView.setOnClickListener(v -> listener.onRead(c));
-        h.itemView.setOnLongClickListener(v -> { listener.onPickSource(c); return true; });
+        h.itemView.setOnLongClickListener(v -> { listener.onLongPress(c); return true; });
         h.downloadBtn.setOnClickListener(v -> listener.onDownload(c));
     }
 

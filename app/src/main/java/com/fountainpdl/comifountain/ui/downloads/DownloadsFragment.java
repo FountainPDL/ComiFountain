@@ -105,7 +105,7 @@ public class DownloadsFragment extends Fragment {
                 case ERROR:
                     h.bar.setVisibility(View.GONE);
                     h.status.setText("Failed: " + (it.error != null ? it.error : "unknown error") + " — tap ↻ to retry");
-                    h.action.setImageResource(R.drawable.ic_updates);
+                    h.action.setImageResource(R.drawable.ic_refresh);
                     h.action.setOnClickListener(x -> dm.retry(it.chapterId));
                     break;
                 default:

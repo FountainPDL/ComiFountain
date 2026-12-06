@@ -29,7 +29,7 @@ public class GlobalSearch {
         public double score;
 
         public boolean hasSource(String sourceId) {
-            for (SourceHit h : hits) if (h.sourceId.equals(sourceId)) return true;
+            for (SourceHit h : hits) if (h.sourceId != null && h.sourceId.equals(sourceId)) return true;
             return false;
         }
     }
@@ -40,7 +40,7 @@ public class GlobalSearch {
         void onFinished(List<Result> merged, List<String> failedSources);
     }
 
-    private static final int THREADS = 16;
+    private static final int THREADS = 8;
     private final Handler main = new Handler(Looper.getMainLooper());
     private ExecutorService pool;
     private volatile int generation = 0;
@@ -59,29 +59,69 @@ public class GlobalSearch {
             return;
         }
         pool = Executors.newFixedThreadPool(THREADS);
+        final long now = System.currentTimeMillis();
         for (Source s : sources) {
+            // circuit breaker: a source that failed 3 times in a row is skipped for 10 minutes
+            Health h = HEALTH.get(s.getId());
+            if (h != null && h.fails >= 3 && now - h.lastFail < 10 * 60 * 1000L) {
+                failed.add(s.getName());
+                postProgress(gen, groups, done.incrementAndGet(), total, failed, listener);
+                continue;
+            }
             pool.execute(() -> {
-                List<Manga> found = null;
                 try {
-                    found = q.isEmpty() ? s.browse(page) : s.search(q, page);
-                } catch (Exception e) {
-                    failed.add(s.getName());
-                }
-                if (gen != generation) return; // a newer search replaced this one
-                List<Result> snapshot;
-                synchronized (groups) {
-                    if (found != null) merge(groups, s, found, q);
-                    snapshot = sorted(groups.list);
-                }
-                int d = done.incrementAndGet();
-                main.post(() -> {
+                    List<Manga> found = null;
+                    try {
+                        // one slow site must never hold the whole search: hard 15 s limit per source
+                        found = askWithTimeout(s, q, page);
+                        HEALTH.remove(s.getId());
+                    } catch (Throwable e) {          // Throwable on purpose: StackOverflow/OOM in a parser must not kill the app
+                        failed.add(s.getName());
+                        Health hh = HEALTH.get(s.getId());
+                        if (hh == null) { hh = new Health(); HEALTH.put(s.getId(), hh); }
+                        hh.fails++; hh.lastFail = System.currentTimeMillis();
+                    }
                     if (gen != generation) return;
-                    listener.onResults(snapshot, d, total, new ArrayList<>(failed));
-                    if (d == total) listener.onFinished(snapshot, new ArrayList<>(failed));
-                });
+                    synchronized (groups) {
+                        if (found != null) {
+                            try { merge(groups, s, found, q); }
+                            catch (Throwable e) { failed.add(s.getName()); }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (gen == generation) postProgress(gen, groups, done.incrementAndGet(), total, failed, listener);
+                }
             });
         }
     }
+
+    private static class Health { volatile int fails; volatile long lastFail; }
+    private static final Map<String, Health> HEALTH = new ConcurrentHashMap<>();
+    private static final ExecutorService ASK = Executors.newCachedThreadPool(r -> { Thread t = new Thread(r, "search-ask"); t.setDaemon(true); return t; });
+
+    private static List<Manga> askWithTimeout(Source s, String q, int page) throws Exception {
+        Future<List<Manga>> f = ASK.submit(() -> q.isEmpty() ? s.browse(page) : s.search(q, page));
+        try { return f.get(15, TimeUnit.SECONDS); }
+        catch (TimeoutException e) { f.cancel(true); throw new Exception("timeout"); }
+        catch (ExecutionException e) { throw new Exception(e.getCause() != null ? e.getCause() : e); }
+    }
+
+    private void postProgress(int gen, Groups groups, int d, int total, List<String> failed, Listener listener) {
+        final List<Result> snapshot;
+        synchronized (groups) { snapshot = sorted(groups.list); }
+        final List<String> f = new ArrayList<>(failed);
+        main.post(() -> {
+            if (gen != generation) return;
+            try {
+                listener.onResults(snapshot, d, total, f);
+                if (d >= total) listener.onFinished(snapshot, f);
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    /** Forget past failures (e.g. when the user pulls to refresh). */
+    public static void resetHealth() { HEALTH.clear(); }
 
     public synchronized void cancel() {
         generation++;
