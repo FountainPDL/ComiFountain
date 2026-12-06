@@ -42,7 +42,8 @@ public class DownloadManager {
     }
 
     private static volatile DownloadManager instance;
-    private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
+    // shares cookies + the Cloudflare solver with the rest of the app
+    private static final OkHttpClient CLIENT = com.fountainpdl.comifountain.network.HttpClient.get().newBuilder()
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).callTimeout(90, TimeUnit.SECONDS).build();
 
     private final Context context;
@@ -143,7 +144,7 @@ public class DownloadManager {
             if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create folder " + dir);
             for (int i = 0; i < pages.size(); i++) {
                 if (cancelled.contains(chapterId)) throw new CancelledException();
-                File out = new File(dir, String.format(Locale.US, "%03d.jpg", i));
+                File out = new File(dir, String.format(Locale.US, "%03d.img", i));
                 downloadWithRetry(pages.get(i), out);
                 it.done = i + 1;
                 if (i % 2 == 1 || i == pages.size() - 1) publish();
@@ -180,7 +181,7 @@ public class DownloadManager {
         } else {
             if (page.url == null) throw new Exception("Page has no URL");
             Request.Builder rb = new Request.Builder().url(page.url)
-                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
+                ;
             if (page.referer != null) rb.header("Referer", page.referer);
             try (Response resp = CLIENT.newCall(rb.build()).execute()) {
                 if (!resp.isSuccessful() || resp.body() == null) throw new Exception("HTTP " + resp.code());
@@ -188,12 +189,11 @@ public class DownloadManager {
             }
         }
         if (bytes.length == 0) throw new Exception("Empty image");
-        if (!"original".equals(quality)) {
-            int q = "high".equals(quality) ? 90 : "medium".equals(quality) ? 75 : 50;
+        if ("saver".equals(quality)) {   // opt-in "Data saver": the only mode that re-encodes
             android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (bmp != null) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, bos);
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, bos);
                 bytes = bos.toByteArray();
                 bmp.recycle();
             }
@@ -260,3 +260,4 @@ public class DownloadManager {
         return i != null && (i.status == Status.QUEUED || i.status == Status.DOWNLOADING);
     }
 }
+

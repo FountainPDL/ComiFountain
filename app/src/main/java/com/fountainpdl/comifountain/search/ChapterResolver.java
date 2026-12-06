@@ -44,7 +44,7 @@ public class ChapterResolver {
         Chapter local = repo.getChapterBlocking(chapterId);
         if (local != null && local.isDownloaded()) {
             java.io.File[] files = new java.io.File(local.downloadPath).listFiles(
-                    (d, n) -> n.matches("\\d+\\.(jpg|png|webp)"));
+                    (d, n) -> n.matches("\\d+\\.(jpg|jpeg|png|webp|img)"));
             if (files != null && files.length > 0) {
                 java.util.Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
                 List<Page> pages = new ArrayList<>();
@@ -142,3 +142,4 @@ public class ChapterResolver {
     private static String sourceOf(String id)  { int i = id.indexOf(':'); return i > 0 ? id.substring(0, i) : id; }
     private static String rawFromId(String id) { int i = id.indexOf(':'); return i >= 0 ? id.substring(i + 1) : id; }
 }
+

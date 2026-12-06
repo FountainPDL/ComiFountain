@@ -11,11 +11,12 @@ public class SettingsDownloadsFragment extends BaseSettingsSubFragment {
         AppPreferences p = AppPreferences.getInstance(ctx);
         LinearLayout q = SettingsKit.section(ctx, c, "Quality");
         SettingsKit.choice(ctx, q, "Image quality",
-            new String[]{"Original", "High (90%)", "Medium (75%)", "Low (50%)"},
-            new String[]{"original", "high", "medium", "low"},
+            new String[]{"Original — saved exactly as the source serves it", "Data saver — re-compressed, smaller files"},
+            new String[]{"original", "saver"},
             p::getDownloadQuality, p::setDownloadQuality, null);
         LinearLayout b = SettingsKit.section(ctx, c, "Behaviour");
         SettingsKit.toggle(ctx, b, "Delete after reading", "Remove a downloaded chapter once it is marked read", p.isAutoDeleteRead(), p::setAutoDeleteRead);
         SettingsKit.toggle(ctx, b, "Wi-Fi only", "Only download on unmetered connections", p.isWifiOnly(), p::setWifiOnly);
     }
 }
+

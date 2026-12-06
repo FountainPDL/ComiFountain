@@ -17,17 +17,17 @@
             android:layout_width="36dp" android:layout_height="36dp"
             android:src="@drawable/ic_download"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Downloads"/>
+            android:contentDescription="Downloads" android:tooltipText="Downloads"/>
         <ImageButton android:id="@+id/toggle_list"
             android:layout_width="36dp" android:layout_height="36dp"
-            android:src="@drawable/ic_updates"
+            android:src="@drawable/ic_view_list"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="List view"/>
+            android:contentDescription="List view" android:tooltipText="List view"/>
         <ImageButton android:id="@+id/toggle_grid"
             android:layout_width="36dp" android:layout_height="36dp"
-            android:src="@drawable/ic_library"
+            android:src="@drawable/ic_grid_view"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Grid view"
+            android:contentDescription="Grid view" android:tooltipText="Grid view"
             android:layout_marginStart="4dp"/>
     </LinearLayout>
 
@@ -67,3 +67,4 @@ Search a title and tap Add to Library."
         android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone"/>
 
 </LinearLayout>
+

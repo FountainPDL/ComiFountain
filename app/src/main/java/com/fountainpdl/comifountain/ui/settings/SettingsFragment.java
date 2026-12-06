@@ -35,9 +35,8 @@ public class SettingsFragment extends Fragment {
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setPadding(pad, pad, pad, pad);
         ImageView logo = new ImageView(c);
-        logo.setImageResource(R.drawable.cf_icon);
-        logo.setClipToOutline(true);
-        logo.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        logo.setImageResource(R.drawable.cf_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int sz = SettingsKit.dp(c, 56);
         hero.addView(logo, new LinearLayout.LayoutParams(sz, sz));
         LinearLayout col = new LinearLayout(c);
@@ -81,3 +80,4 @@ public class SettingsFragment extends Fragment {
         super.onDestroyView(); binding = null;
     }
 }
+

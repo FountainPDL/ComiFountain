@@ -16,7 +16,12 @@ public class SettingsGeneralFragment extends BaseSettingsSubFragment {
             new String[]{"labeled", "selected", "unlabeled"}, p::getNavLabels, p::setNavLabels,
             () -> { if (getActivity() != null) getActivity().recreate(); });
         SettingsKit.toggle(ctx, nav, "Confirm before exiting", "Ask when pressing back on the first screen", p.isConfirmExit(), p::setConfirmExit);
+        LinearLayout look = SettingsKit.section(ctx, c, "Text");
+        SettingsKit.choice(ctx, look, "Text size", new String[]{"Small (85%)", "Default", "Large (115%)", "Extra large (130%)"},
+            new String[]{"85", "100", "115", "130"}, () -> String.valueOf(p.getFontScale()),
+            v -> p.setFontScale(Integer.parseInt(v)), () -> { if (getActivity() != null) getActivity().recreate(); });
         LinearLayout upd = SettingsKit.section(ctx, c, "Recents");
         SettingsKit.toggle(ctx, upd, "Only unread in Updates", "Hide chapters you have already read", p.isUpdatesOnlyUnread(), p::setUpdatesOnlyUnread);
     }
 }
+

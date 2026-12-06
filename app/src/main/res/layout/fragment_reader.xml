@@ -55,16 +55,16 @@
             android:id="@+id/reader_source_btn"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
-            android:src="@drawable/ic_sources"
+            android:src="@drawable/ic_swap"
             app:fabSize="mini" app:backgroundTint="@color/cf_scrim_strong" app:tint="@color/cf_on_scrim"
-            android:contentDescription="Choose source"/>
+            android:contentDescription="Switch source" android:tooltipText="Switch source"/>
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/reader_settings_btn"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:src="@drawable/ic_settings"
             app:fabSize="mini" app:backgroundTint="@color/cf_scrim_strong" app:tint="@color/cf_on_scrim"
-            android:contentDescription="Settings"/>
+            android:contentDescription="Reader settings" android:tooltipText="Reader settings"/>
 
     </LinearLayout>
 
@@ -101,3 +101,4 @@
 
     </LinearLayout>
 </FrameLayout>
+

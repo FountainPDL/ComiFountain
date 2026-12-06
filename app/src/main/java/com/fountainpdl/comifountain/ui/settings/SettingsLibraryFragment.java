@@ -21,6 +21,16 @@ public class SettingsLibraryFragment extends BaseSettingsSubFragment {
         SettingsKit.toggle(ctx, display, "Unread badge", null, p.isShowUnread(), p::setShowUnread);
         SettingsKit.toggle(ctx, display, "Downloaded badge", null, p.isShowDownloaded(), p::setShowDownloaded);
 
+        LinearLayout ch = SettingsKit.section(ctx, c, "Chapter list");
+        String[] acts = {"Nothing", "Mark read / unread", "Bookmark", "Download"};
+        String[] vals = {"none", "read", "bookmark", "download"};
+        SettingsKit.choice(ctx, ch, "Swipe left", acts, vals, p::getSwipeLeft, p::setSwipeLeft, null);
+        SettingsKit.choice(ctx, ch, "Swipe right", acts, vals, p::getSwipeRight, p::setSwipeRight, null);
+        SettingsKit.choice(ctx, ch, "Press and hold", new String[]{"Chapter options menu", "Choose source"}, new String[]{"menu", "source"},
+            p::getChapterLongPress, p::setChapterLongPress, null);
+        SettingsKit.toggle(ctx, ch, "Hide read chapters", null, p.isHideReadChapters(), p::setHideReadChapters);
+        SettingsKit.toggle(ctx, ch, "Oldest first", "Sort the chapter list from chapter 1 up", p.isChapterAscending(), p::setChapterAscending);
+
         LinearLayout upd = SettingsKit.section(ctx, c, "Updates");
         SettingsKit.toggle(ctx, upd, "Auto-update library", "Check for new chapters when the app opens", p.isAutoUpdate(), p::setAutoUpdate);
         SettingsKit.choice(ctx, upd, "Update interval", new String[]{"6 hours", "12 hours", "24 hours", "48 hours"},
@@ -31,3 +41,4 @@ public class SettingsLibraryFragment extends BaseSettingsSubFragment {
         SettingsKit.toggle(ctx, content, "Show 18+ content", "Adult manga, galleries and sources", p.isShow18Plus(), p::setShow18Plus);
     }
 }
+

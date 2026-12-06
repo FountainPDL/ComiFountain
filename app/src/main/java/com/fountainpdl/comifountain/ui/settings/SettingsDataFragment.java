@@ -44,6 +44,10 @@ public class SettingsDataFragment extends BaseSettingsSubFragment {
                     ToastManager.show(ctx, "History cleared");
                 }).setNegativeButton("Cancel", null).show());
         LinearLayout cache = SettingsKit.section(ctx, c, "Cache");
+        SettingsKit.choice(ctx, cache, "Image cache size", new String[]{"256 MB", "512 MB", "1 GB", "2 GB"},
+            new String[]{"256", "512", "1024", "2048"}, () -> String.valueOf(p0(ctx).getImageCacheMb()),
+            v -> p0(ctx).setImageCacheMb(Integer.parseInt(v)),
+            () -> ToastManager.show(ctx, "Restart the app to apply the new cache size"));
         SettingsKit.action(ctx, cache, "Clear image cache", "Frees space used by cached covers and pages", v ->
             new Thread(() -> {
                 com.bumptech.glide.Glide.get(ctx).clearDiskCache();
@@ -53,4 +57,9 @@ public class SettingsDataFragment extends BaseSettingsSubFragment {
                 });
             }).start());
     }
+
+    private static com.fountainpdl.comifountain.preference.AppPreferences p0(android.content.Context c) {
+        return com.fountainpdl.comifountain.preference.AppPreferences.getInstance(c);
+    }
 }
+

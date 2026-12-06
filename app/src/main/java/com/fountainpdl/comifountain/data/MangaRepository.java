@@ -288,6 +288,9 @@ public class MangaRepository {
     public void markChapterUnread(String chapId, String mangaId) {
         exec.execute(() -> { chapterDao.markUnread(chapId); syncChapterStats(mangaId); });
     }
+    public void markPreviousRead(String mangaId, float number) {
+        exec.execute(() -> { chapterDao.markPreviousRead(mangaId, number); syncChapterStats(mangaId); });
+    }
     public void markAllRead(String mangaId) {
         exec.execute(() -> { chapterDao.markAllRead(mangaId); syncChapterStats(mangaId); });
     }
@@ -359,3 +362,4 @@ public class MangaRepository {
 
     public interface Callback<T> { void onResult(T result); }
 }
+

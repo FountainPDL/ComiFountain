@@ -14,7 +14,8 @@
 
     <ImageView android:id="@+id/page_error"
         android:layout_width="48dp" android:layout_height="48dp"
-        android:layout_gravity="center" android:src="@drawable/ic_sources"
+        android:layout_gravity="center" android:src="@drawable/ic_manga_placeholder"
         android:alpha="0.5" android:visibility="gone"/>
 
 </FrameLayout>
+

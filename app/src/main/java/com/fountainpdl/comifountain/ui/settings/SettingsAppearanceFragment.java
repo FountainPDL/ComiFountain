@@ -38,9 +38,45 @@ public class SettingsAppearanceFragment extends BaseSettingsSubFragment {
         }
 
         LinearLayout cards = SettingsKit.section(ctx, c, "Cards");
-        SettingsKit.slider(ctx, cards, "Cover corner radius", 0, 28, 2, p::getCoverRadius, p::setCoverRadius, " dp");
-        SettingsKit.toggle(ctx, cards, "Title on cover", "Show the title over the cover in grid view", p.isTitleOverlay(), p::setTitleOverlay);
-        SettingsKit.toggle(ctx, cards, "Source badge", "Show how many sources carry a title", p.isShowSourceBadge(), p::setShowSourceBadge);
-        SettingsKit.toggle(ctx, cards, "Type badge", "Manga / gallery / novel label", p.isShowTypeBadge(), p::setShowTypeBadge);
+        final Runnable[] refresh = { () -> { } };
+        Runnable fire = () -> refresh[0].run();
+        refresh[0] = addCardPreview(ctx, cards, p);
+        SettingsKit.slider(ctx, cards, "Cover corner radius", 0, 28, 2, p::getCoverRadius, v -> { p.setCoverRadius(v); fire.run(); }, " dp");
+        SettingsKit.toggle(ctx, cards, "Title on cover", "Show the title over the cover in grid view", p.isTitleOverlay(), v -> { p.setTitleOverlay(v); fire.run(); });
+        SettingsKit.toggle(ctx, cards, "Unread badge", "Number of unread chapters", p.isShowUnread(), v -> { p.setShowUnread(v); fire.run(); });
+        SettingsKit.toggle(ctx, cards, "Source badge", "Show how many sources carry a title", p.isShowSourceBadge(), v -> { p.setShowSourceBadge(v); fire.run(); });
+        SettingsKit.toggle(ctx, cards, "Type badge", "Manga / gallery / novel label", p.isShowTypeBadge(), v -> { p.setShowTypeBadge(v); fire.run(); });
+    }
+
+    /** Live preview: the real card layout with sample data; the returned Runnable re-reads the preferences. */
+    private static Runnable addCardPreview(android.content.Context ctx, LinearLayout parent, AppPreferences p) {
+        android.widget.FrameLayout box = new android.widget.FrameLayout(ctx);
+        int pad = SettingsKit.dp(ctx, 12);
+        box.setPadding(pad, pad, pad, pad);
+        android.view.View card = android.view.LayoutInflater.from(ctx).inflate(R.layout.item_manga_card, box, false);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(SettingsKit.dp(ctx, 130), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        box.addView(card, lp);
+        parent.addView(box);
+        android.widget.TextView title = card.findViewById(R.id.manga_title);
+        android.widget.TextView unread = card.findViewById(R.id.manga_unread_badge);
+        android.widget.TextView src = card.findViewById(R.id.manga_source_badge);
+        android.widget.TextView type = card.findViewById(R.id.manga_type_badge);
+        android.widget.ImageView cover = card.findViewById(R.id.manga_cover);
+        title.setText("Sample Title Goes Here");
+        unread.setText("12"); src.setText("3 sources"); type.setText("Manga");
+        cover.setImageResource(R.drawable.ic_manga_placeholder);
+        cover.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        card.setClickable(false);
+        Runnable r = () -> {
+            ((com.google.android.material.card.MaterialCardView) card).setRadius(SettingsKit.dp(ctx, p.getCoverRadius()));
+            card.findViewById(R.id.manga_title_bar).setVisibility(p.isTitleOverlay() ? android.view.View.VISIBLE : android.view.View.GONE);
+            unread.setVisibility(p.isShowUnread() ? android.view.View.VISIBLE : android.view.View.GONE);
+            src.setVisibility(p.isShowSourceBadge() ? android.view.View.VISIBLE : android.view.View.GONE);
+            type.setVisibility(p.isShowTypeBadge() ? android.view.View.VISIBLE : android.view.View.GONE);
+        };
+        r.run();
+        return r;
     }
 }
+

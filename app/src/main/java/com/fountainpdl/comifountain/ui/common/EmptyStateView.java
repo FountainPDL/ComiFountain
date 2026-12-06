@@ -24,11 +24,8 @@ public class EmptyStateView extends LinearLayout {
         setPadding(pad, pad, pad, pad);
         ImageView img = new ImageView(c);
         boolean logo = "logo".equals(getTag());
-        img.setImageResource(logo ? R.drawable.cf_logo : R.drawable.cf_icon);
+        img.setImageResource(R.drawable.cf_logo);
         img.setAlpha(0.85f);
-        if (!logo) { img.setClipToOutline(true); img.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(android.view.View v, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.22f); } }); }
         int sz = Math.round(96 * c.getResources().getDisplayMetrics().density);
         addView(img, new LayoutParams(sz, sz));
         text = new TextView(c);
@@ -47,3 +44,4 @@ public class EmptyStateView extends LinearLayout {
 
     public void setText(CharSequence s) { text.setText(s); }
 }
+
