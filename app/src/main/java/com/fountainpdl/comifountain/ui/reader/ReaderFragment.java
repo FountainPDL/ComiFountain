@@ -88,6 +88,11 @@ public class ReaderFragment extends Fragment {
         binding.getRoot().setBackgroundColor(requireContext().getColor(
             "white".equals(prefs.getBgColor()) ? R.color.cf_reader_white : "gray".equals(prefs.getBgColor()) ? R.color.cf_reader_gray : R.color.cf_reader_black));
 
+        if (prefs.isCustomBrightness()) {
+            WindowManager.LayoutParams wp = requireActivity().getWindow().getAttributes();
+            wp.screenBrightness = Math.max(0.01f, prefs.getBrightness() / 100f);
+            requireActivity().getWindow().setAttributes(wp);
+        }
         if (prefs.isKeepScreen())
             requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (prefs.isFullscreen() && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
@@ -216,18 +221,41 @@ public class ReaderFragment extends Fragment {
         }
     }
 
+    private void rebuild() {
+        if (!isAdded()) return;
+        getParentFragmentManager().beginTransaction().detach(this).attach(this).commit();
+    }
+
+    private void openReaderSettings() {
+        ReaderSettingsSheet sheet = ReaderSettingsSheet.newInstance();
+        // mode and filters are applied at setup time, so rebuild this screen when something changes
+        sheet.setCb(this::rebuild);
+        sheet.show(getChildFragmentManager(), "reader_settings");
+    }
+
     private void setupControls() {
         binding.readerBackBtn.setOnClickListener(v -> requireActivity().onBackPressed());
         binding.readerChapterPill.setOnClickListener(v -> openChapterSheet());
         binding.readerSourceBtn.setOnClickListener(v -> showSourcePicker());
-        binding.readerSettingsBtn.setOnClickListener(v -> {
-            ReaderSettingsSheet sheet = ReaderSettingsSheet.newInstance();
-            // mode and filters are applied at setup time, so rebuild this screen when something changes
-            sheet.setCb(() -> {
-                if (!isAdded()) return;
-                getParentFragmentManager().beginTransaction().detach(this).attach(this).commit();
-            });
-            sheet.show(getChildFragmentManager(), "reader_settings");
+        binding.readerSettingsBtn.setOnClickListener(v -> openReaderSettings());
+        binding.readerModeBtn.setOnClickListener(v -> openReaderSettings());
+        binding.readerCropBtn.setOnClickListener(v -> {
+            prefs.setCropBorders(!prefs.isCropBorders());
+            com.fountainpdl.comifountain.ui.common.ToastManager.show(requireContext(),
+                prefs.isCropBorders() ? "Crop borders: on" : "Crop borders: off");
+            rebuild();
+        });
+        binding.readerRotateBtn.setOnClickListener(v -> {
+            int cur = requireActivity().getRequestedOrientation();
+            int next = cur == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                : cur == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            requireActivity().setRequestedOrientation(next);
+            com.fountainpdl.comifountain.ui.common.ToastManager.show(requireContext(),
+                next == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT ? "Locked: portrait"
+                : next == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE ? "Locked: landscape" : "Rotation: automatic");
         });
         binding.readerPrevChapter.setOnClickListener(v -> openAdjacentChapter(-1));
         binding.readerNextChapter.setOnClickListener(v -> openAdjacentChapter(+1));
@@ -440,10 +468,19 @@ public class ReaderFragment extends Fragment {
         super.onPause();
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).showSystemBars();
         requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams wp = requireActivity().getWindow().getAttributes();
+        wp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        requireActivity().getWindow().setAttributes(wp);
+        requireActivity().setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
     }
 
     @Override public void onResume() {
         super.onResume();
+        if (prefs != null && prefs.isCustomBrightness()) {
+            WindowManager.LayoutParams wp = requireActivity().getWindow().getAttributes();
+            wp.screenBrightness = Math.max(0.01f, prefs.getBrightness() / 100f);
+            requireActivity().getWindow().setAttributes(wp);
+        }
         if (prefs != null && prefs.isFullscreen() && getActivity() instanceof MainActivity)
             ((MainActivity) getActivity()).hideSystemBars();
     }

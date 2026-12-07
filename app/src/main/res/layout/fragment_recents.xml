@@ -6,11 +6,9 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="16dp">
-        <ImageView android:layout_width="36dp" android:layout_height="36dp"
-            android:src="@drawable/cf_logo" android:contentDescription="ComiFountain"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        <TextView android:id="@+id/recents_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:text="Recents" android:textSize="22sp" android:textStyle="bold"
-            android:paddingStart="12dp" android:textColor="?attr/colorOnSurface"/>
+            android:textColor="?attr/colorOnSurface"/>
         <ImageButton android:id="@+id/recents_refresh" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_refresh" android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Update library" android:tooltipText="Update library"/>

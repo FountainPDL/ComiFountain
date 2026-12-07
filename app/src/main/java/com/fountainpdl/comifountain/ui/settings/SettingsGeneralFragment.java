@@ -10,8 +10,8 @@ public class SettingsGeneralFragment extends BaseSettingsSubFragment {
         android.content.Context ctx = requireContext();
         AppPreferences p = AppPreferences.getInstance(ctx);
         LinearLayout nav = SettingsKit.section(ctx, c, "Navigation");
-        SettingsKit.choice(ctx, nav, "Start screen", new String[]{"Library", "Recents", "Search", "Sources"},
-            new String[]{"library", "updates", "search", "sources"}, p::getStartTab, p::setStartTab, null);
+        SettingsKit.choice(ctx, nav, "Start screen", new String[]{"Library", "Updates", "History", "Browse"},
+            new String[]{"library", "updates", "history", "sources"}, p::getStartTab, p::setStartTab, null);
         SettingsKit.choice(ctx, nav, "Bottom bar labels", new String[]{"Always", "Selected only", "Never"},
             new String[]{"labeled", "selected", "unlabeled"}, p::getNavLabels, p::setNavLabels,
             () -> { if (getActivity() != null) getActivity().recreate(); });

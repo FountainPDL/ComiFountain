@@ -26,11 +26,15 @@
         android:layout_weight="1" android:orientation="vertical">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
-            <ImageView android:layout_width="56dp" android:layout_height="40dp"
-                android:src="@drawable/cf_logo" android:contentDescription="ComiFountain"/>
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="Sources" android:textSize="22sp" android:textStyle="bold" android:paddingStart="8dp"
+                android:textColor="?attr/colorOnSurface"/>
+            <ImageButton android:id="@+id/browse_search_btn" android:layout_width="44dp" android:layout_height="44dp"
+                android:src="@drawable/ic_search" android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Search all sources" android:tooltipText="Search all sources"/>
             <Button android:id="@+id/manage_sources_btn"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginStart="8dp" android:text="Manage sources"
+                android:layout_marginStart="8dp" android:text="Manage"
                 style="@style/Widget.Material3.Button.TonalButton"/>
             <Button android:id="@+id/pick_folder_btn"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"

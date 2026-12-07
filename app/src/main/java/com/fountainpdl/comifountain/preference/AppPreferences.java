@@ -71,6 +71,14 @@ public class AppPreferences {
     public String  getShiftColor2()     { return p.getString(KEY_SHIFT_COLOR2, "#e63946"); }
     public int     getShiftSpeed()      { return p.getInt(KEY_SHIFT_SPEED, 8); }
     public int     getShiftAngle()      { return p.getInt(KEY_SHIFT_ANGLE, 45); }
+    public boolean isIncognito()        { return p.getBoolean("incognito", false); }
+    public void    setIncognito(boolean v) { p.edit().putBoolean("incognito", v).apply(); }
+    public boolean isDownloadedOnly()   { return p.getBoolean("downloaded_only", false); }
+    public void    setDownloadedOnly(boolean v) { p.edit().putBoolean("downloaded_only", v).apply(); }
+    public boolean isCustomBrightness() { return p.getBoolean("custom_brightness", false); }
+    public void    setCustomBrightness(boolean v) { p.edit().putBoolean("custom_brightness", v).apply(); }
+    public int     getBrightness()      { return p.getInt("brightness", 50); }
+    public void    setBrightness(int v) { p.edit().putInt("brightness", v).apply(); }
     public int     getImageCacheMb()    { return p.getInt("image_cache_mb", 512); }
     public void    setImageCacheMb(int v) { p.edit().putInt("image_cache_mb", v).apply(); }
     public int     getFontScale()       { return p.getInt("font_scale", 100); }

@@ -53,6 +53,8 @@ public class ChapterResolver {
                 return result;
             }
         }
+        if (com.fountainpdl.comifountain.preference.AppPreferences.getInstance(ctx).isDownloadedOnly())
+            throw new Exception("Downloaded only mode is on (More tab). This chapter is not downloaded.");
         for (Candidate c : candidates(mangaId, chapterId, forcedSourceId)) {
             try {
                 List<Page> pages = c.source.getPageList(c.rawManga, c.rawChapter);

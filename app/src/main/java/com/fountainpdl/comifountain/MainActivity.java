@@ -24,6 +24,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String TAG_UPDATES  = "updates";
     public static final String TAG_SETTINGS = "settings";
     public static final String TAG_HISTORY  = "history";
+    public static final String TAG_MORE     = "more";
 
     /** App-wide text size (Settings -> General). Applied by overriding the font scale of this activity's configuration. */
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -70,8 +71,8 @@ public class MainActivity extends AppCompatActivity {
         applyNavLabels();
         if (saved == null) {
             String start = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(this).getStartTab();
-            int id = "updates".equals(start) ? R.id.nav_updates : "search".equals(start) ? R.id.nav_search
-                   : "sources".equals(start) ? R.id.nav_sources : R.id.nav_library;
+            int id = "updates".equals(start) ? R.id.nav_updates : "history".equals(start) ? R.id.nav_history
+                   : ("sources".equals(start) || "search".equals(start)) ? R.id.nav_sources : R.id.nav_library;
             binding.bottomNav.setSelectedItemId(id);   // also shows the matching fragment
             autoUpdateLibrary();
         }
@@ -106,10 +107,10 @@ public class MainActivity extends AppCompatActivity {
         binding.bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_library)  { showFragment(TAG_LIBRARY);  return true; }
-            if (id == R.id.nav_search)   { showFragment(TAG_SEARCH);   return true; }
             if (id == R.id.nav_sources)  { showFragment(TAG_SOURCES);  return true; }
             if (id == R.id.nav_updates)  { showFragment(TAG_UPDATES);  return true; }
-            if (id == R.id.nav_settings) { showFragment(TAG_SETTINGS); return true; }
+            if (id == R.id.nav_history)  { showFragment(TAG_HISTORY);  return true; }
+            if (id == R.id.nav_more)     { showFragment(TAG_MORE);     return true; }
             return false;
         });
     }
@@ -153,9 +154,10 @@ public class MainActivity extends AppCompatActivity {
             case TAG_LIBRARY:  return new LibraryFragment();
             case TAG_SEARCH:   return new SearchFragment();
             case TAG_SOURCES:  return new SourcesFragment();
-            case TAG_UPDATES:  return new com.fountainpdl.comifountain.ui.updates.RecentsFragment();
+            case TAG_UPDATES:  return com.fountainpdl.comifountain.ui.updates.RecentsFragment.of(false);
+            case TAG_HISTORY:  return com.fountainpdl.comifountain.ui.updates.RecentsFragment.of(true);
+            case TAG_MORE:     return new com.fountainpdl.comifountain.ui.more.MoreFragment();
             case TAG_SETTINGS: return new SettingsFragment();
-            case TAG_HISTORY:  return new HistoryFragment();
             default:           return new LibraryFragment();
         }
     }

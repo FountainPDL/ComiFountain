@@ -14,7 +14,14 @@ import com.fountainpdl.comifountain.ui.history.HistoryFragment;
 public class RecentsFragment extends Fragment {
 
     private FragmentRecentsBinding b;
-    private static boolean showHistory = false;   // remembered while the app runs
+    private boolean showHistory = false;
+
+    /** One screen for each bottom-bar tab: Updates or History. */
+    public static RecentsFragment of(boolean history) {
+        RecentsFragment f = new RecentsFragment();
+        Bundle a = new Bundle(); a.putBoolean("history", history); f.setArguments(a);
+        return f;
+    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater i, ViewGroup c, Bundle s) {
@@ -24,12 +31,9 @@ public class RecentsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle s) {
-        b.recentsToggle.check(showHistory ? R.id.recents_btn_history : R.id.recents_btn_updates);
-        b.recentsToggle.addOnButtonCheckedListener((g, id, checked) -> {
-            if (!checked) return;
-            showHistory = id == R.id.recents_btn_history;
-            show();
-        });
+        showHistory = getArguments() != null && getArguments().getBoolean("history", false);
+        b.recentsToggle.setVisibility(View.GONE);
+        b.recentsTitle.setText(showHistory ? "History" : "Updates");
         b.recentsRefresh.setOnClickListener(x -> refresh());
         if (getChildFragmentManager().findFragmentById(R.id.recents_container) == null) show();
         updateStatus();

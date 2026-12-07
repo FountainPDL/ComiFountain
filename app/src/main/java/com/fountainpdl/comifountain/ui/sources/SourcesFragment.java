@@ -43,6 +43,11 @@ public class SourcesFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        binding.browseSearchBtn.setOnClickListener(v -> {
+            if (getActivity() instanceof com.fountainpdl.comifountain.MainActivity)
+                ((com.fountainpdl.comifountain.MainActivity) getActivity()).pushFragment(
+                    new com.fountainpdl.comifountain.ui.search.SearchFragment(), "search");
+        });
         binding.tabBrowse.setOnClickListener(v     -> showTab("browse"));
         binding.tabExtensions.setOnClickListener(v -> showTab("extensions"));
         binding.tabMigration.setOnClickListener(v  -> showTab("migration"));

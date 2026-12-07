@@ -52,8 +52,10 @@ public class ReaderViewModel extends AndroidViewModel {
                 usedSourceId.postValue(r.sourceId);
                 pages.postValue(r.pages);
                 loading.postValue(false);
-                repo.markChapterRead(chapterId, mangaId);
-                repo.recordHistory(mangaId, chapterId);
+                if (!com.fountainpdl.comifountain.preference.AppPreferences.getInstance(getApplication()).isIncognito()) {
+                    repo.markChapterRead(chapterId, mangaId);
+                    repo.recordHistory(mangaId, chapterId);
+                }
             } catch (Exception e) {
                 if (gen != generation) return;
                 error.postValue("Failed to load pages: " + e.getMessage());
