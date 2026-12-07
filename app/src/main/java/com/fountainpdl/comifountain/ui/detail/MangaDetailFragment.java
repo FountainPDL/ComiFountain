@@ -99,7 +99,7 @@ public class MangaDetailFragment extends Fragment {
                 if (m.cover != null && !m.cover.isEmpty())
                     com.fountainpdl.comifountain.ui.common.CoverViewerDialog.show(getParentFragmentManager(), m.cover, m.title, m.url);
             });
-            binding.libraryBtn.setText(m.inLibrary ? "✓ In Library" : "Add to Library");
+            binding.libraryBtn.setText(m.inLibrary ? "In library" : "Add to library");
         });
 
         vm.chapters.observe(getViewLifecycleOwner(), list -> {
@@ -394,4 +394,3 @@ public class MangaDetailFragment extends Fragment {
 
     @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
 }
-

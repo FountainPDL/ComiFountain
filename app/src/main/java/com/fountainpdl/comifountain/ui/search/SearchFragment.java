@@ -30,6 +30,7 @@ public class SearchFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         vm = new ViewModelProvider(requireActivity()).get(SearchViewModel.class);
 
+        binding.searchBack.setOnClickListener(x -> requireActivity().onBackPressed());
         adapter = new SearchResultAdapter(vm::open);
         binding.searchRecycler.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         binding.searchRecycler.setAdapter(adapter);

@@ -7,46 +7,86 @@ import androidx.annotation.*;
 import com.fountainpdl.comifountain.preference.AppPreferences;
 import com.fountainpdl.comifountain.ui.settings.SettingsKit;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.tabs.TabLayout;
 
-/** In-reader settings. Every change is saved at once and the reader rebuilds itself via the callback. */
+/**
+ * Mihon-style reader settings: three tabs (Reading mode, General, Custom filter).
+ * Settings that only apply when the reader is built call the callback (the reader rebuilds itself);
+ * the rest are applied live so the sheet stays open.
+ */
 public class ReaderSettingsSheet extends BottomSheetDialogFragment {
     public interface Cb { void onChange(); }
     private Cb cb;
     public static ReaderSettingsSheet newInstance() { return new ReaderSettingsSheet(); }
     public void setCb(Cb c) { this.cb = c; }
+    private static int lastTab = 0;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup vg, @Nullable Bundle s) {
         android.content.Context c = requireContext();
-        AppPreferences p = AppPreferences.getInstance(c);
-        ScrollView sv = new ScrollView(c);
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(16 * c.getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad / 2, pad, pad);
-        sv.addView(root);
 
-        TextView title = new TextView(c);
-        title.setText("Reader settings"); title.setTextSize(18);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        root.addView(title);
+        TabLayout tabs = new TabLayout(c);
+        tabs.setTabMode(TabLayout.MODE_FIXED);
+        tabs.addTab(tabs.newTab().setText("Reading mode"));
+        tabs.addTab(tabs.newTab().setText("General"));
+        tabs.addTab(tabs.newTab().setText("Custom filter"));
+        root.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        Runnable fire = () -> { if (cb != null) cb.onChange(); };
+        ScrollView sv = new ScrollView(c);
+        LinearLayout body = new LinearLayout(c);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, 0, 0, SettingsKit.dp(c, 16));
+        sv.addView(body);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, SettingsKit.dp(c, 380)));
 
-        LinearLayout mode = SettingsKit.section(c, root, "Reading mode");
-        SettingsKit.choice(c, mode, "Mode",
-            new String[]{"Right to left", "Left to right", "Vertical pages", "Webtoon (continuous)", "Webtoon with gaps"},
-            new String[]{"rtl", "ltr", "vertical", "webtoon", "vertical-gaps"},
-            p::getReadingMode, p::setReadingMode, fire);
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab t) { lastTab = t.getPosition(); fill(body, lastTab); }
+            @Override public void onTabUnselected(TabLayout.Tab t) { }
+            @Override public void onTabReselected(TabLayout.Tab t) { }
+        });
+        TabLayout.Tab first = tabs.getTabAt(lastTab);
+        if (first != null) first.select();
+        fill(body, lastTab);
+        return root;
+    }
 
-        LinearLayout disp = SettingsKit.section(c, root, "Display");
-        SettingsKit.toggle(c, disp, "Crop borders", null, p.isCropBorders(), v -> { p.setCropBorders(v); fire.run(); });
-        SettingsKit.toggle(c, disp, "Page animations", null, p.isPageAnim(), v -> { p.setPageAnim(v); fire.run(); });
-        SettingsKit.toggle(c, disp, "Volume keys", "Up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
+    private void fill(LinearLayout body, int tab) {
+        body.removeAllViews();
+        android.content.Context c = requireContext();
+        AppPreferences p = AppPreferences.getInstance(c);
+        Runnable rebuild = () -> { if (cb != null) cb.onChange(); };
+        if (tab == 0) {
+            SettingsKit.choice(c, body, "Reading mode",
+                new String[]{"Right to left (manga)", "Left to right", "Vertical pages", "Webtoon", "Webtoon with gaps"},
+                new String[]{"rtl", "ltr", "vertical", "webtoon", "vertical-gaps"},
+                p::getReadingMode, p::setReadingMode, rebuild);
+            SettingsKit.toggle(c, body, "Crop borders", "Trim blank margins around pages", p.isCropBorders(), v -> { p.setCropBorders(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Page transitions", "Animate page turns", p.isPageAnim(), v -> { p.setPageAnim(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Invert tap zones", "Left tap = next page", p.isInvertTaps(), v -> { p.setInvertTaps(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Double-tap to zoom", null, p.isDoubleTapZoom(), v -> { p.setDoubleTapZoom(v); rebuild.run(); });
+        } else if (tab == 1) {
+            SettingsKit.choice(c, body, "Background colour", new String[]{"Black", "Dark gray", "White"},
+                new String[]{"black", "gray", "white"}, p::getBgColor, p::setBgColor, rebuild);
+            SettingsKit.toggle(c, body, "Fullscreen", "Hide the status and navigation bars", p.isFullscreen(), p::setFullscreen);
+            SettingsKit.toggle(c, body, "Keep screen on", null, p.isKeepScreen(), p::setKeepScreen);
+            SettingsKit.toggle(c, body, "Show page number", null, p.isShowPageNumber(), p::setShowPageNumber);
+            SettingsKit.toggle(c, body, "Volume keys", "Up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
+        } else {
+            SettingsKit.toggle(c, body, "Custom brightness", "Overrides the system brightness while reading", p.isCustomBrightness(), v -> {
+                p.setCustomBrightness(v); applyBrightness(p); });
+            SettingsKit.slider(c, body, "Brightness", 1, 100, 1, p::getBrightness, v -> { p.setBrightness(v); applyBrightness(p); }, " %");
+            SettingsKit.toggle(c, body, "Grayscale", null, p.isGrayscale(), v -> { p.setGrayscale(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Invert colours", null, p.isInvert(), v -> { p.setInvert(v); rebuild.run(); });
+        }
+    }
 
-        LinearLayout col = SettingsKit.section(c, root, "Color filter");
-        SettingsKit.toggle(c, col, "Grayscale", null, p.isGrayscale(), v -> { p.setGrayscale(v); fire.run(); });
-        SettingsKit.toggle(c, col, "Invert colors", null, p.isInvert(), v -> { p.setInvert(v); fire.run(); });
-        return sv;
+    private void applyBrightness(AppPreferences p) {
+        if (getActivity() == null) return;
+        WindowManager.LayoutParams wp = getActivity().getWindow().getAttributes();
+        wp.screenBrightness = p.isCustomBrightness() ? Math.max(0.01f, p.getBrightness() / 100f)
+                                                     : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getActivity().getWindow().setAttributes(wp);
     }
 }
