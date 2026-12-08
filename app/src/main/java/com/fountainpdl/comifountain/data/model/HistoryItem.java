@@ -8,6 +8,7 @@ public class HistoryItem {
     @Embedded public HistoryEntry entry;
     @ColumnInfo(name = "manga_title")     public String mangaTitle;
     @ColumnInfo(name = "manga_cover")     public String mangaCover;
+    @ColumnInfo(name = "content_type")     public String contentType;
     @ColumnInfo(name = "chapter_title")   public String chapterTitle;
     @ColumnInfo(name = "chapter_number")  public float  chapterNumber;
 

@@ -20,6 +20,9 @@ public class NovelReaderFragment extends Fragment {
     private TextView body, status;
     private ProgressBar progress;
     private float textSize = 17f;
+    private ScrollView scroll;
+    private String chapterIdCur, mangaIdCur;
+    private int lastSavedPct = -1;
 
     public static NovelReaderFragment newInstance(String mangaId, String chapterId, @Nullable String forcedSource) {
         NovelReaderFragment f = new NovelReaderFragment();
@@ -44,7 +47,7 @@ public class NovelReaderFragment extends Fragment {
         back.setBackground(null);
         back.setOnClickListener(v -> requireActivity().onBackPressed());
         status = new TextView(requireContext());
-        status.setTextColor(0xCCFFFFFF);
+        status.setTextColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant));
         status.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button smaller = new Button(requireContext()); smaller.setText("A−");
         Button bigger = new Button(requireContext());  bigger.setText("A+");
@@ -59,11 +62,12 @@ public class NovelReaderFragment extends Fragment {
 
         ScrollView sv = new ScrollView(requireContext());
         body = new TextView(requireContext());
-        body.setTextColor(0xEEFFFFFF);
+        body.setTextColor(com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(requireContext(), com.google.android.material.R.attr.colorOnSurface));
         body.setTextSize(textSize);
         body.setLineSpacing(0, 1.35f);
         body.setPadding(40, 24, 40, 80);
         sv.addView(body);
+        scroll = sv;
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
     }
@@ -77,12 +81,29 @@ public class NovelReaderFragment extends Fragment {
         exec.execute(() -> {
             try {
                 ChapterResolver.Text t = resolver.loadText(mangaId, chapterId, forced);
-                repo.markChapterRead(chapterId, mangaId);
-                repo.recordHistory(mangaId, chapterId);
+                boolean incognito = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(requireContext()).isIncognito();
+                if (!incognito) repo.recordHistory(mangaId, chapterId);
+                com.fountainpdl.comifountain.data.model.Chapter ch = repo.getChapterBlocking(chapterId);
+                final int resumePct = ch != null && !ch.isRead ? ch.lastPageRead : 0;
+                chapterIdCur = chapterId; mangaIdCur = mangaId;
                 post(() -> {
                     progress.setVisibility(View.GONE);
                     status.setText("via " + t.sourceName);
                     body.setText(Html.fromHtml(t.html == null ? "" : t.html, Html.FROM_HTML_MODE_COMPACT));
+                    // progress is kept as a percentage of the text; the chapter counts as read only when you reach the end
+                    scroll.post(() -> {
+                        int range = Math.max(1, body.getHeight() - scroll.getHeight());
+                        if (resumePct > 0) scroll.scrollTo(0, range * resumePct / 100);
+                        scroll.setOnScrollChangeListener((v2, x, y, ox, oy) -> {
+                            if (incognito || chapterIdCur == null) return;
+                            int r = Math.max(1, body.getHeight() - scroll.getHeight());
+                            int pct = Math.max(0, Math.min(100, y * 100 / r));
+                            if (pct == lastSavedPct) return;
+                            lastSavedPct = pct;
+                            repo.updateProgress(chapterIdCur, pct, 100);
+                            if (pct >= 98) repo.markChapterRead(chapterIdCur, mangaIdCur);
+                        });
+                    });
                 });
             } catch (Exception e) {
                 post(() -> {

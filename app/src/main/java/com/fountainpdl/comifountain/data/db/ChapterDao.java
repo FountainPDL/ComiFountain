@@ -51,6 +51,9 @@ public interface ChapterDao {
     @Query("UPDATE chapters SET last_page_read = :page WHERE id = :id")
     void updateLastPageRead(String id, int page);
 
+    @Query("UPDATE chapters SET last_page_read = :page, page_count = :total WHERE id = :id")
+    void updateProgress(String id, int page, int total);
+
     @Query("UPDATE chapters SET bookmarked = :b WHERE id = :id")
     void setBookmark(String id, boolean b);
 
@@ -68,11 +71,11 @@ public interface ChapterDao {
 
     @Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId")             int getTotalCount(String mangaId);
     @Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId AND is_read = 0") int getUnreadCount(String mangaId);
-    @Query("SELECT chapters.*, manga.title AS manga_title, manga.cover AS manga_cover FROM chapters JOIN manga ON manga.id = chapters.manga_id " +
+    @Query("SELECT chapters.*, manga.title AS manga_title, manga.cover AS manga_cover, manga.content_type AS content_type FROM chapters JOIN manga ON manga.id = chapters.manga_id " +
            "WHERE manga.in_library = 1 AND chapters.date > 0 ORDER BY chapters.date DESC, chapters.number DESC LIMIT 300")
     LiveData<List<UpdateItem>> observeRecentUpdates();
 
-    @Query("SELECT chapters.*, manga.title AS manga_title FROM chapters JOIN manga ON manga.id = chapters.manga_id "
+    @Query("SELECT chapters.*, manga.title AS manga_title, manga.content_type AS content_type FROM chapters JOIN manga ON manga.id = chapters.manga_id "
          + "WHERE chapters.downloaded_date > 0 ORDER BY manga.title COLLATE NOCASE, chapters.number")
     androidx.lifecycle.LiveData<List<com.fountainpdl.comifountain.data.model.DownloadedChapter>> observeDownloaded();
 

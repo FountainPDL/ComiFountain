@@ -19,6 +19,13 @@
 
     <style name="Theme.ComiFountain.Reader" parent="Theme.ComiFountain"/>
 
+    <!-- Full-screen dialogs (PIN pad): app theme, no floating window -->
+    <style name="CF_FullscreenDialog" parent="Theme.ComiFountain">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+
     <style name="ThemeOverlay.CF.Primary.Purple" parent="">
         <item name="colorPrimary">@color/cf_purple</item>
         <item name="colorOnPrimary">@color/cf_on_accent</item>

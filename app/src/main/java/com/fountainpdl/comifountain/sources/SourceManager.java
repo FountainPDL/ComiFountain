@@ -71,7 +71,12 @@ public class SourceManager {
     public List<Source> getVisible() {
         boolean adult = prefs.isShow18Plus();
         List<Source> out = new ArrayList<>();
-        for (Source s : getAll()) if (adult || !s.isNsfw()) out.add(s);
+        boolean galleries = com.fountainpdl.comifountain.security.PinManager.galleriesVisible();   // PIN-hidden when locked
+        for (Source s : getAll()) {
+            if (!adult && s.isNsfw()) continue;
+            if (!galleries && ContentType.GALLERY.equals(s.getContentType())) continue;
+            out.add(s);
+        }
         return out;
     }
 

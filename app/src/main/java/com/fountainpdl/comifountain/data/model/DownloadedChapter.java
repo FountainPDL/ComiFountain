@@ -7,4 +7,5 @@ import androidx.room.Embedded;
 public class DownloadedChapter {
     @Embedded public Chapter chapter;
     @ColumnInfo(name = "manga_title") public String mangaTitle;
+    @ColumnInfo(name = "content_type") public String contentType;
 }

@@ -365,7 +365,11 @@ public class MangaDetailFragment extends Fragment {
     private void continueReading() {
         Chapter target = null;
         // list is newest-first; the first unread from the oldest end is the "continue" chapter
-        for (int i = currentChapters.size() - 1; i >= 0; i--) {
+        for (int i = currentChapters.size() - 1; i >= 0; i--) {   // a chapter you started wins over untouched ones
+            Chapter c = currentChapters.get(i);
+            if (!c.isRead && c.lastPageRead > 0) { target = c; break; }
+        }
+        for (int i = currentChapters.size() - 1; target == null && i >= 0; i--) {
             if (!currentChapters.get(i).isRead) { target = currentChapters.get(i); break; }
         }
         if (target == null && !currentChapters.isEmpty()) target = currentChapters.get(0);

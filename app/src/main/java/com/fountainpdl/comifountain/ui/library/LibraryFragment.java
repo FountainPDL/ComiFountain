@@ -38,6 +38,14 @@ public class LibraryFragment extends Fragment {
         setupToggles();
 
         setupTabs();
+        pinListener = () -> { if (binding == null) return; setupTabs(); updateLockButton(); };
+        com.fountainpdl.comifountain.security.PinManager.addListener(pinListener);
+        binding.unlockBtn.setOnClickListener(x -> com.fountainpdl.comifountain.security.PinDialog.show(
+            getParentFragmentManager(), com.fountainpdl.comifountain.security.PinDialog.Mode.VERIFY, "Unlock galleries",
+            new com.fountainpdl.comifountain.security.PinDialog.Callback() {
+                @Override public void onSuccess() { com.fountainpdl.comifountain.security.PinManager.unlock(); }
+            }));
+        updateLockButton();
         binding.swipeRefresh.setOnRefreshListener(() ->
             new com.fountainpdl.comifountain.search.LibraryUpdater(requireContext(),
                     ((com.fountainpdl.comifountain.ComiFountainApp) requireActivity().getApplication()).getRepository())
@@ -64,7 +72,9 @@ public class LibraryFragment extends Fragment {
     }
 
     private void setupTabs() {
-        boolean adult = prefs.isShow18Plus();
+        boolean adult = prefs.isShow18Plus() && com.fountainpdl.comifountain.security.PinManager.galleriesVisible();
+        binding.libraryTabs.removeAllTabs();
+        binding.libraryTabs.clearOnTabSelectedListeners();
         java.util.List<String> types = new java.util.ArrayList<>();
         types.add(com.fountainpdl.comifountain.sources.ContentType.MANGA);
         if (adult) types.add(com.fountainpdl.comifountain.sources.ContentType.GALLERY);
@@ -170,5 +180,16 @@ public class LibraryFragment extends Fragment {
         });
     }
 
-    @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
+    private Runnable pinListener;
+
+    private void updateLockButton() {
+        if (binding == null) return;
+        boolean show = prefs.isShow18Plus() && com.fountainpdl.comifountain.security.PinManager.isLocked(requireContext());
+        binding.unlockBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    @Override public void onDestroyView() {
+        com.fountainpdl.comifountain.security.PinManager.removeListener(pinListener);
+        super.onDestroyView(); binding = null;
+    }
 }

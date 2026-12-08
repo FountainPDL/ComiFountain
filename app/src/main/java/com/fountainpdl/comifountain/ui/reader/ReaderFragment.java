@@ -84,27 +84,8 @@ public class ReaderFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         vm = new ViewModelProvider(this).get(ReaderViewModel.class);
         prefs = AppPreferences.getInstance(requireContext());
-        animate = prefs.isPageAnim();
-        binding.getRoot().setBackgroundColor(requireContext().getColor(
-            "white".equals(prefs.getBgColor()) ? R.color.cf_reader_white : "gray".equals(prefs.getBgColor()) ? R.color.cf_reader_gray : R.color.cf_reader_black));
-
-        if (prefs.isCustomBrightness()) {
-            WindowManager.LayoutParams wp = requireActivity().getWindow().getAttributes();
-            wp.screenBrightness = Math.max(0.01f, prefs.getBrightness() / 100f);
-            requireActivity().getWindow().setAttributes(wp);
-        }
-        if (prefs.isKeepScreen())
-            requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (prefs.isFullscreen() && getActivity() instanceof MainActivity) ((MainActivity) getActivity()).hideSystemBars();
-
-        String mode = prefs.getReadingMode();
-        webtoon  = "webtoon".equals(mode) || "vertical-gaps".equals(mode);
-        rtl      = "rtl".equals(mode);
-        vertical = "vertical".equals(mode);
-
-        if (webtoon) setupWebtoon(prefs, "vertical-gaps".equals(mode) ? 8 : 0);
-        else         setupPager(prefs);
-
+        applyReaderPrefs();
+        makeBarsTranslucent();
         setupControls();
         observeViewModel();
 
@@ -113,7 +94,55 @@ public class ReaderFragment extends Fragment {
         showBars(); // show controls briefly so the user can always find Back / Source / Settings
     }
 
+    /**
+     * Reads every reader preference and applies it to the running screen. Called when the screen opens and again
+     * the moment a setting changes, so nothing needs a reopen. Adapters are rebuilt in place; the page stays put.
+     */
+    private void applyReaderPrefs() {
+        animate = prefs.isPageAnim();
+        binding.getRoot().setBackgroundColor(requireContext().getColor(
+            "white".equals(prefs.getBgColor()) ? R.color.cf_reader_white : "gray".equals(prefs.getBgColor()) ? R.color.cf_reader_gray : R.color.cf_reader_black));
+
+        WindowManager.LayoutParams wp = requireActivity().getWindow().getAttributes();
+        wp.screenBrightness = prefs.isCustomBrightness() ? Math.max(0.01f, prefs.getBrightness() / 100f)
+                                                         : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        requireActivity().getWindow().setAttributes(wp);
+        if (prefs.isKeepScreen()) requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (getActivity() instanceof MainActivity) {
+            if (prefs.isFullscreen()) ((MainActivity) getActivity()).hideSystemBars();
+            else ((MainActivity) getActivity()).showSystemBars();
+        }
+
+        String mode = prefs.getReadingMode();
+        webtoon  = "webtoon".equals(mode) || "vertical-gaps".equals(mode);
+        rtl      = "rtl".equals(mode);
+        vertical = "vertical".equals(mode);
+        if (webtoon) setupWebtoon(prefs, "vertical-gaps".equals(mode) ? 8 : 0);
+        else         setupPager(prefs);
+        if (!pages.isEmpty()) updatePageIndicator(currentLogical + 1, pages.size());
+        if (vm != null && vm.usedSource.getValue() != null)
+            binding.readerChapterSubtitle.setText(vm.usedSource.getValue() + " · " + modeLabel());
+    }
+
+    /** Mihon-like bars: the theme surface colour at ~90% so the page shows faintly through. */
+    private void makeBarsTranslucent() {
+        int surface = com.fountainpdl.comifountain.ui.common.ThemeHelper.attr(requireContext(), com.google.android.material.R.attr.colorSurface);
+        int tint = androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 0xE6);
+        binding.readerTopBar.setBackgroundColor(tint);
+        binding.readerToolbar.setBackgroundColor(tint);
+        android.graphics.drawable.Drawable d = requireContext().getDrawable(R.drawable.bg_reader_bar);
+        if (d instanceof android.graphics.drawable.GradientDrawable) {
+            android.graphics.drawable.GradientDrawable g = (android.graphics.drawable.GradientDrawable) d.mutate();
+            g.setColor(tint);
+            binding.readerPageBar.setBackground(g);
+        }
+    }
+
     // ── Paged modes ───────────────────────────────────────────────────────────
+
+    private ViewPager2.OnPageChangeCallback pagerCb;
+    private RecyclerView.OnScrollListener webtoonScroll;
 
     private void setupPager(AppPreferences prefs) {
         binding.readerPager.setVisibility(View.VISIBLE);
@@ -127,7 +156,8 @@ public class ReaderFragment extends Fragment {
         binding.readerPager.setOrientation(vertical ? ViewPager2.ORIENTATION_VERTICAL : ViewPager2.ORIENTATION_HORIZONTAL);
         binding.readerPager.setOffscreenPageLimit(2);
         binding.readerPager.setAdapter(pagerAdapter);
-        binding.readerPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+        if (pagerCb != null) binding.readerPager.unregisterOnPageChangeCallback(pagerCb);
+        pagerCb = new ViewPager2.OnPageChangeCallback() {
             @Override public void onPageSelected(int position) {
                 if (pages.isEmpty()) return;
                 onLogicalPageChanged(toLogical(position));
@@ -135,7 +165,8 @@ public class ReaderFragment extends Fragment {
             @Override public void onPageScrollStateChanged(int state) {
                 if (state == ViewPager2.SCROLL_STATE_DRAGGING && barsVisible) hideBars();
             }
-        });
+        };
+        binding.readerPager.registerOnPageChangeCallback(pagerCb);
     }
 
     /** rtl lists pages reversed: adapter position 0 is the LAST page. */
@@ -191,7 +222,8 @@ public class ReaderFragment extends Fragment {
         binding.webtoonRecycler.setAdapter(webtoonAdapter);
         binding.webtoonRecycler.setItemViewCacheSize(4);
 
-        binding.webtoonRecycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        if (webtoonScroll != null) binding.webtoonRecycler.removeOnScrollListener(webtoonScroll);
+        webtoonScroll = new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
                 if (pages.isEmpty()) return;
                 int pos = webtoonLayout.findFirstVisibleItemPosition();
@@ -200,7 +232,8 @@ public class ReaderFragment extends Fragment {
                 if (pos >= 0) onLogicalPageChanged(pos);
                 if (Math.abs(dy) > 8 && barsVisible) hideBars();
             }
-        });
+        };
+        binding.webtoonRecycler.addOnScrollListener(webtoonScroll);
 
         GestureDetector gd = new GestureDetector(requireContext(), new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onSingleTapConfirmed(MotionEvent e) { toggleBars(); return true; }
@@ -221,14 +254,17 @@ public class ReaderFragment extends Fragment {
         }
     }
 
+    /** A setting changed: re-apply everything in place (page, rotation lock and the open settings sheet are untouched). */
     private void rebuild() {
-        if (!isAdded()) return;
-        getParentFragmentManager().beginTransaction().detach(this).attach(this).commit();
+        if (!isAdded() || binding == null) return;
+        pendingPage = currentLogical;
+        applyReaderPrefs();
+        if (!pages.isEmpty()) showPages(new ArrayList<>(pages));
     }
 
     private void openReaderSettings() {
         ReaderSettingsSheet sheet = ReaderSettingsSheet.newInstance();
-        // mode and filters are applied at setup time, so rebuild this screen when something changes
+        // every change is applied immediately, in place
         sheet.setCb(this::rebuild);
         sheet.show(getChildFragmentManager(), "reader_settings");
     }
@@ -269,7 +305,12 @@ public class ReaderFragment extends Fragment {
     }
 
     private void observeViewModel() {
-        vm.pages.observe(getViewLifecycleOwner(), list -> {
+        vm.pages.observe(getViewLifecycleOwner(), this::showPages);
+        observeRest();
+    }
+
+    private void showPages(List<Page> list) {
+        {
             if (list == null || list.isEmpty()) return;
             pages = new ArrayList<>(list);
             int total = pages.size();
@@ -284,7 +325,8 @@ public class ReaderFragment extends Fragment {
                 if (rtl) Collections.reverse(shown);
                 pagerAdapter.setPages(shown);
             }
-            int start = Math.max(0, Math.min(total - 1, pendingPage));
+            int resume = vm.takeResume();
+            int start = Math.max(0, Math.min(total - 1, pendingPage > 0 ? pendingPage : resume));
             pendingPage = 0;
             binding.getRoot().post(() -> {
                 if (binding == null) return;
@@ -295,8 +337,10 @@ public class ReaderFragment extends Fragment {
                 currentLogical = start;
                 updatePageIndicator(start + 1, total);
             });
-        });
+        }
+    }
 
+    private void observeRest() {
         vm.chapter.observe(getViewLifecycleOwner(), c -> {
             if (c != null) binding.readerChapterTitle.setText(c.displayName());
         });

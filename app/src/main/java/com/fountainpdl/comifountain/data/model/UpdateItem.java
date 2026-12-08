@@ -8,4 +8,5 @@ public class UpdateItem {
     @Embedded public Chapter chapter;
     @ColumnInfo(name = "manga_title") public String mangaTitle;
     @ColumnInfo(name = "manga_cover") public String mangaCover;
+    @ColumnInfo(name = "content_type") public String contentType;
 }

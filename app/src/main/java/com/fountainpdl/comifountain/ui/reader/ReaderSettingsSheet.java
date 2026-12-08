@@ -69,14 +69,14 @@ public class ReaderSettingsSheet extends BottomSheetDialogFragment {
         } else if (tab == 1) {
             SettingsKit.choice(c, body, "Background colour", new String[]{"Black", "Dark gray", "White"},
                 new String[]{"black", "gray", "white"}, p::getBgColor, p::setBgColor, rebuild);
-            SettingsKit.toggle(c, body, "Fullscreen", "Hide the status and navigation bars", p.isFullscreen(), p::setFullscreen);
-            SettingsKit.toggle(c, body, "Keep screen on", null, p.isKeepScreen(), p::setKeepScreen);
-            SettingsKit.toggle(c, body, "Show page number", null, p.isShowPageNumber(), p::setShowPageNumber);
+            SettingsKit.toggle(c, body, "Fullscreen", "Hide the status and navigation bars", p.isFullscreen(), v -> { p.setFullscreen(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Keep screen on", null, p.isKeepScreen(), v -> { p.setKeepScreen(v); rebuild.run(); });
+            SettingsKit.toggle(c, body, "Show page number", null, p.isShowPageNumber(), v -> { p.setShowPageNumber(v); rebuild.run(); });
             SettingsKit.toggle(c, body, "Volume keys", "Up = previous, down = next page", p.isVolumeKeys(), p::setVolumeKeys);
         } else {
             SettingsKit.toggle(c, body, "Custom brightness", "Overrides the system brightness while reading", p.isCustomBrightness(), v -> {
-                p.setCustomBrightness(v); applyBrightness(p); });
-            SettingsKit.slider(c, body, "Brightness", 1, 100, 1, p::getBrightness, v -> { p.setBrightness(v); applyBrightness(p); }, " %");
+                p.setCustomBrightness(v); rebuild.run(); });
+            SettingsKit.slider(c, body, "Brightness", 1, 100, 1, p::getBrightness, v -> { p.setBrightness(v); rebuild.run(); }, " %");
             SettingsKit.toggle(c, body, "Grayscale", null, p.isGrayscale(), v -> { p.setGrayscale(v); rebuild.run(); });
             SettingsKit.toggle(c, body, "Invert colours", null, p.isInvert(), v -> { p.setInvert(v); rebuild.run(); });
         }

@@ -297,6 +297,9 @@ public class MangaRepository {
     public void markAllUnread(String mangaId) {
         exec.execute(() -> { chapterDao.markAllUnread(mangaId); syncChapterStats(mangaId); });
     }
+    public void updateProgress(String chapId, int page, int total) {
+        exec.execute(() -> chapterDao.updateProgress(chapId, page, total));
+    }
     public void updateLastPageRead(String chapId, int page) {
         exec.execute(() -> chapterDao.updateLastPageRead(chapId, page));
     }

@@ -42,6 +42,12 @@ public class MoreFragment extends Fragment {
             p.isDownloadedOnly(), p::setDownloadedOnly);
         SettingsKit.toggle(ctx, toggles, "Incognito mode", "Pauses reading history", R.drawable.ic_incognito,
             p.isIncognito(), p::setIncognito);
+        pinHolder = new LinearLayout(ctx);
+        pinHolder.setOrientation(LinearLayout.VERTICAL);
+        root.addView(pinHolder);
+        fillPin(ctx);
+        pinListener = () -> { if (isAdded()) fillPin(requireContext()); };
+        com.fountainpdl.comifountain.security.PinManager.addListener(pinListener);
         addDivider(ctx, root);
 
         LinearLayout list = new LinearLayout(ctx);
@@ -60,6 +66,32 @@ public class MoreFragment extends Fragment {
         SettingsKit.action(ctx, list2, "About", "Version, credits, crash log", R.drawable.ic_info,
             x -> open(new SettingsAboutFragment(), "s_about"));
         return sv;
+    }
+
+    private LinearLayout pinHolder;
+    private Runnable pinListener;
+
+    /** Shows "Unlock galleries" / "Lock galleries" only when galleries are hidden behind a PIN. */
+    private void fillPin(android.content.Context ctx) {
+        pinHolder.removeAllViews();
+        if (!com.fountainpdl.comifountain.security.PinManager.isHidingGalleries(ctx)) return;
+        boolean locked = com.fountainpdl.comifountain.security.PinManager.isLocked(ctx);
+        SettingsKit.action(ctx, pinHolder, locked ? "Unlock galleries" : "Lock galleries",
+            locked ? "Galleries are hidden. Enter your PIN to show them" : "Galleries are visible until you leave the app",
+            R.drawable.ic_lock, x -> {
+                if (com.fountainpdl.comifountain.security.PinManager.isLocked(requireContext()))
+                    com.fountainpdl.comifountain.security.PinDialog.show(getParentFragmentManager(),
+                        com.fountainpdl.comifountain.security.PinDialog.Mode.VERIFY, "Unlock galleries",
+                        new com.fountainpdl.comifountain.security.PinDialog.Callback() {
+                            @Override public void onSuccess() { com.fountainpdl.comifountain.security.PinManager.unlock(); }
+                        });
+                else com.fountainpdl.comifountain.security.PinManager.lock();
+            });
+    }
+
+    @Override public void onDestroyView() {
+        com.fountainpdl.comifountain.security.PinManager.removeListener(pinListener);
+        super.onDestroyView();
     }
 
     private static void addDivider(android.content.Context c, LinearLayout parent) {

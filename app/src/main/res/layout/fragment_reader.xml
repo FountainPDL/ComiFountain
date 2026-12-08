@@ -60,7 +60,8 @@
         android:layout_gravity="bottom" android:orientation="vertical"
         android:visibility="gone">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout android:id="@+id/reader_page_bar"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical"
             android:layout_marginHorizontal="12dp" android:layout_marginBottom="8dp"
             android:paddingHorizontal="8dp" android:paddingVertical="4dp"
@@ -86,7 +87,8 @@
                 android:contentDescription="Next chapter" android:tooltipText="Next chapter"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout android:id="@+id/reader_toolbar"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center"
             android:background="?attr/colorSurface" android:paddingVertical="4dp">
         <ImageButton android:id="@+id/reader_rotate_btn"

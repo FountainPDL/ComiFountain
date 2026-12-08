@@ -50,11 +50,13 @@ public class HistoryFragment extends Fragment {
         binding.historyRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.historyRecycler.setAdapter(adapter);
 
-        repo.getHistoryItems().observe(getViewLifecycleOwner(), list -> {
+        com.fountainpdl.comifountain.security.PinManager.observe(getViewLifecycleOwner(), repo.getHistoryItems(), list -> {
             if (list == null) return;
             List<RecentsAdapter.Row> rows = new ArrayList<>();
             String last = null;
             for (HistoryItem h : list) {
+                if (!com.fountainpdl.comifountain.security.PinManager.galleriesVisible()
+                        && com.fountainpdl.comifountain.sources.ContentType.GALLERY.equals(h.contentType)) continue;
                 String day = DAY.format(new Date(h.entry.readAt));
                 if (!day.equals(last)) { RecentsAdapter.Row hd = new RecentsAdapter.Row(); hd.header = day; rows.add(hd); last = day; }
                 RecentsAdapter.Row r = new RecentsAdapter.Row();
