@@ -80,4 +80,15 @@ public interface ChapterDao {
     androidx.lifecycle.LiveData<List<com.fountainpdl.comifountain.data.model.DownloadedChapter>> observeDownloaded();
 
     @Query("SELECT COUNT(*) FROM chapters WHERE manga_id = :mangaId AND downloaded_date > 0") int getDownloadedCount(String mangaId);
+
+    @Query("SELECT COUNT(*) FROM chapters c JOIN manga m ON m.id = c.manga_id WHERE m.in_library = 1 AND COALESCE(m.content_type,'manga') = :type")
+    int countLibraryChapters(String type);
+    @Query("SELECT COUNT(*) FROM chapters c JOIN manga m ON m.id = c.manga_id WHERE m.in_library = 1 AND c.is_read = 1 AND COALESCE(m.content_type,'manga') = :type")
+    int countReadChapters(String type);
+    @Query("SELECT COUNT(*) FROM chapters c JOIN manga m ON m.id = c.manga_id WHERE c.downloaded_date > 0 AND COALESCE(m.content_type,'manga') = :type")
+    int countDownloaded(String type);
+    @Query("SELECT c.download_path FROM chapters c JOIN manga m ON m.id = c.manga_id WHERE c.downloaded_date > 0 AND c.download_path IS NOT NULL AND COALESCE(m.content_type,'manga') = :type")
+    List<String> downloadPaths(String type);
+    @Query("SELECT date FROM chapters WHERE manga_id = :mangaId AND date > 0 ORDER BY date DESC LIMIT 8")
+    List<Long> recentDates(String mangaId);
 }

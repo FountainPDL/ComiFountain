@@ -376,6 +376,18 @@ public class MangaDetailFragment extends Fragment {
         if (target != null) openReader(target, vm.sourceFilter.getValue());
     }
 
+    private void refreshTrackLabel() {
+        if (binding == null) return;
+        com.fountainpdl.comifountain.track.TrackerStore.Entry e = com.fountainpdl.comifountain.track.TrackerStore.get(requireContext(), mangaId);
+        binding.trackBtn.setText(e == null ? "Track" : e.summary());
+        binding.trackBtn.setOnClickListener(v -> {
+            String t = binding.detailTitle.getText() == null ? "" : binding.detailTitle.getText().toString();
+            com.fountainpdl.comifountain.track.TrackDialog.show(requireContext(), mangaId, t, this::refreshTrackLabel);
+        });
+    }
+
+    @Override public void onResume() { super.onResume(); refreshTrackLabel(); }
+
     private void updateContinueLabel() {
         boolean any = false, all = !currentChapters.isEmpty();
         for (Chapter c : currentChapters) { if (c.isRead) any = true; else all = false; }

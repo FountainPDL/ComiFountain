@@ -22,4 +22,9 @@ public interface HistoryDao {
     List<HistoryEntry> getForManga(String mangaId);
     @Query("SELECT * FROM history WHERE chapter_id = :chapterId ORDER BY read_at DESC LIMIT 1")
     HistoryEntry getForChapter(String chapterId);
+
+    @Query("SELECT COUNT(*) FROM history h JOIN manga m ON m.id = h.manga_id WHERE COALESCE(m.content_type,'manga') = :type")
+    int countByType(String type);
+    @Query("SELECT COUNT(DISTINCT date(h.read_at / 1000, 'unixepoch', 'localtime')) FROM history h JOIN manga m ON m.id = h.manga_id WHERE COALESCE(m.content_type,'manga') = :type")
+    int readingDaysByType(String type);
 }

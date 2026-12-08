@@ -87,4 +87,10 @@ public interface MangaDao {
 
     @Query("SELECT * FROM manga WHERE in_library = 1 ORDER BY last_read DESC")
     List<Manga> getLibraryMangaSync();
+
+    @Query("SELECT COUNT(*) FROM manga WHERE in_library = 1 AND COALESCE(content_type, 'manga') = :type")
+    int countLibraryByType(String type);
+
+    @Query("SELECT COUNT(*) FROM manga WHERE in_library = 1 AND unread_count > 0 AND COALESCE(content_type, 'manga') = :type")
+    int countUnreadTitlesByType(String type);
 }

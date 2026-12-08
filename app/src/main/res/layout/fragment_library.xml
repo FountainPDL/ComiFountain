@@ -11,6 +11,11 @@
         <TextView android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:text="Library" android:paddingStart="4dp"
             android:textSize="24sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+        <ImageButton android:id="@+id/filter_btn"
+            android:layout_width="36dp" android:layout_height="36dp"
+            android:src="@drawable/ic_filter"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Filter, sort and display" android:tooltipText="Filter, sort and display"/>
         <ImageButton android:id="@+id/unlock_btn"
             android:layout_width="36dp" android:layout_height="36dp"
             android:src="@drawable/ic_lock" android:visibility="gone"
@@ -38,6 +43,15 @@
         android:id="@+id/library_tabs"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         app:tabMode="fixed" app:tabIndicatorColor="?attr/colorPrimary" app:tabSelectedTextColor="?attr/colorPrimary"/>
+
+    <HorizontalScrollView android:id="@+id/category_scroll"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:visibility="gone">
+        <com.google.android.material.chip.ChipGroup android:id="@+id/category_chips"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp" app:singleSelection="true" app:selectionRequired="true"
+            app:singleLine="true"/>
+    </HorizontalScrollView>
 
     <!-- Search -->
     <EditText android:id="@+id/search_library"

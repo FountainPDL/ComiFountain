@@ -55,6 +55,10 @@ public class MoreFragment extends Fragment {
         root.addView(list);
         SettingsKit.action(ctx, list, "Download queue", "Pending and finished downloads", R.drawable.ic_cloud_download,
             x -> open(new DownloadsFragment(), "downloads"));
+        SettingsKit.action(ctx, list, "Categories", "Group your library", R.drawable.ic_label,
+            x -> open(new com.fountainpdl.comifountain.ui.library.CategoriesFragment(), "categories"));
+        SettingsKit.action(ctx, list, "Statistics", "Library, reading and storage numbers", R.drawable.ic_stats,
+            x -> open(new com.fountainpdl.comifountain.ui.stats.StatsFragment(), "stats"));
         SettingsKit.action(ctx, list, "Data and storage", "Backup, restore, cache", R.drawable.ic_storage,
             x -> open(new SettingsDataFragment(), "s_data"));
         addDivider(ctx, root);

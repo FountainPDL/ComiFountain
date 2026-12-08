@@ -334,7 +334,34 @@ public class MangaRepository {
             categoryDao.insert(new Category(name, pos));
         });
     }
-    public void deleteCategory(Category c) { exec.execute(() -> categoryDao.delete(c)); }
+    public void deleteCategory(Category c) {
+        exec.execute(() -> {
+            categoryDao.delete(c);
+            for (Manga m : mangaDao.getLibraryMangaSync()) {       // drop the name from titles that carried it
+                if (m.categories != null && m.categories.remove(c.name)) mangaDao.updateCategories(m.id, GSON.toJson(m.categories));
+            }
+        });
+    }
+    public void renameCategory(Category c, String newName) {
+        exec.execute(() -> {
+            String old = c.name;
+            c.name = newName;
+            categoryDao.update(c);
+            for (Manga m : mangaDao.getLibraryMangaSync()) {
+                if (m.categories != null && m.categories.contains(old)) {
+                    m.categories.set(m.categories.indexOf(old), newName);
+                    mangaDao.updateCategories(m.id, GSON.toJson(m.categories));
+                }
+            }
+        });
+    }
+    /** Swaps a category with its neighbour (direction -1 = up, +1 = down). */
+    public void moveCategory(List<Category> all, int index, int direction) {
+        int j = index + direction;
+        if (j < 0 || j >= all.size()) return;
+        Category a = all.get(index), b = all.get(j);
+        exec.execute(() -> { categoryDao.updatePosition(a.id, j); categoryDao.updatePosition(b.id, index); });
+    }
 
     // ── History ───────────────────────────────────────────────────────────────
 

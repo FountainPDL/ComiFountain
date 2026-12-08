@@ -33,6 +33,11 @@ public class RecentsFragment extends Fragment {
     public void onViewCreated(@NonNull View v, @Nullable Bundle s) {
         showHistory = getArguments() != null && getArguments().getBoolean("history", false);
         b.recentsToggle.setVisibility(View.GONE);
+        b.recentsCalendar.setVisibility(showHistory ? View.GONE : View.VISIBLE);
+        b.recentsCalendar.setOnClickListener(x -> {
+            if (getActivity() instanceof com.fountainpdl.comifountain.MainActivity)
+                ((com.fountainpdl.comifountain.MainActivity) getActivity()).pushFragment(new UpcomingFragment(), "upcoming");
+        });
         b.recentsTitle.setText(showHistory ? "History" : "Updates");
         b.recentsRefresh.setOnClickListener(x -> refresh());
         if (getChildFragmentManager().findFragmentById(R.id.recents_container) == null) show();

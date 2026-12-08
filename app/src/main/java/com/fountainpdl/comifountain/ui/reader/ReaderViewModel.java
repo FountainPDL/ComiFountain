@@ -120,7 +120,11 @@ public class ReaderViewModel extends AndroidViewModel {
         int total = getTotalPages();
         if (total <= 0) return;
         repo.updateProgress(chapterId, index, total);
-        if (index >= total - 1 && mangaIdCur != null) repo.markChapterRead(chapterId, mangaIdCur);
+        if (index >= total - 1 && mangaIdCur != null) {
+            repo.markChapterRead(chapterId, mangaIdCur);
+            Chapter ch = chapter.getValue();
+            if (ch != null && chapterId.equals(ch.id)) com.fountainpdl.comifountain.track.TrackerStore.onChapterRead(getApplication(), mangaIdCur, ch.number);
+        }
     }
 
     public int getTotalPages() {
