@@ -58,7 +58,7 @@ public class UpdatesFragment extends Fragment {
         binding.updatesRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.updatesRecycler.setAdapter(adapter);
 
-        repo.observeRecentUpdates().observe(getViewLifecycleOwner(), list -> {
+        com.fountainpdl.comifountain.security.PinManager.observe(getViewLifecycleOwner(), repo.observeRecentUpdates(), list -> {
             if (list == null) return;
             boolean onlyUnread = prefs.isUpdatesOnlyUnread();
             List<RecentsAdapter.Row> rows = new ArrayList<>();
@@ -66,6 +66,8 @@ public class UpdatesFragment extends Fragment {
             String lastDay = null;
             for (UpdateItem u : list) {
                 if (onlyUnread && u.chapter.isRead) continue;
+                if (!com.fountainpdl.comifountain.security.PinManager.galleriesVisible()
+                        && com.fountainpdl.comifountain.sources.ContentType.GALLERY.equals(u.contentType)) continue;
                 String day = DAY.format(new Date(u.chapter.date));
                 if (!day.equals(lastDay)) {
                     RecentsAdapter.Row h = new RecentsAdapter.Row(); h.header = day; rows.add(h); lastDay = day;

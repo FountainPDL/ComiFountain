@@ -60,9 +60,13 @@ public class DownloadsFragment extends Fragment {
             for (DownloadManager.Item i : list) if (i.status != DownloadManager.Status.DONE) queue.add(i);
             refresh();
         });
-        ComiFountainApp.getInstance().getRepository().observeDownloaded().observe(getViewLifecycleOwner(), list -> {
+        com.fountainpdl.comifountain.security.PinManager.observe(getViewLifecycleOwner(), ComiFountainApp.getInstance().getRepository().observeDownloaded(), list -> {
             done.clear();
-            if (list != null) done.addAll(list);
+            if (list != null) for (DownloadedChapter d : list) {
+                if (!com.fountainpdl.comifountain.security.PinManager.galleriesVisible()
+                        && com.fountainpdl.comifountain.sources.ContentType.GALLERY.equals(d.contentType)) continue;
+                done.add(d);
+            }
             refresh();
         });
     }
@@ -141,4 +145,3 @@ public class DownloadsFragment extends Fragment {
 
     @Override public void onDestroyView() { super.onDestroyView(); b = null; }
 }
-

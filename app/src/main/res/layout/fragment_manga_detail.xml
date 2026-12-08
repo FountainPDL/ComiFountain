@@ -101,6 +101,11 @@
                 <TextView android:id="@+id/chapter_count"
                     android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:textStyle="bold"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/track_btn"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Track" android:textSize="12sp"
+                    app:icon="@drawable/ic_track" app:iconSize="18dp"
+                    style="@style/Widget.Material3.Button.TextButton"/>
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/chapter_recycler"

@@ -39,6 +39,11 @@ public class MainActivity extends AppCompatActivity {
         super.attachBaseContext(base);
     }
 
+    @Override protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) com.fountainpdl.comifountain.security.PinManager.lock();   // leaving the app re-hides galleries
+    }
+
     @Override protected void onCreate(Bundle saved) {
         ThemeHelper.apply(this);
         super.onCreate(saved);

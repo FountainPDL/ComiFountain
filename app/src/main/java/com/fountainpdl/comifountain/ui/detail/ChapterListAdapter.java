@@ -84,7 +84,16 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         bindDownload(h, c);
         h.title.setText(c.displayName());
         h.title.setAlpha(c.isRead ? 0.4f : 1.0f);
-        h.date.setText(c.date > 0 ? FMT.format(new Date(c.date)) : "");
+        String when = c.date > 0 ? FMT.format(new Date(c.date)) : "";
+        boolean inProgress = !c.isRead && c.lastPageRead > 0 && c.pageCount > 0;
+        if (inProgress) {   // unfinished chapter: show where the reader is, out of the chapter's page count
+            String pg = "Page " + Math.min(c.pageCount, c.lastPageRead + 1) + " / " + c.pageCount;
+            h.date.setText(when.isEmpty() ? pg : pg + "  •  " + when);
+            h.date.setTextColor(com.google.android.material.color.MaterialColors.getColor(h.date, com.google.android.material.R.attr.colorPrimary));
+        } else {
+            h.date.setText(when);
+            h.date.setTextColor(com.google.android.material.color.MaterialColors.getColor(h.date, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        }
         h.bookmark.setVisibility(c.bookmarked ? View.VISIBLE : View.GONE);
         h.downloaded.setVisibility(View.GONE);
         bindSources(h, c);
@@ -117,8 +126,7 @@ public class ChapterListAdapter extends ListAdapter<Chapter, ChapterListAdapter.
         @Override public boolean areItemsTheSame(@NonNull Chapter a, @NonNull Chapter b) { return a.id.equals(b.id); }
         @Override public boolean areContentsTheSame(@NonNull Chapter a, @NonNull Chapter b) {
             return a.isRead == b.isRead && a.bookmarked == b.bookmarked && a.isDownloaded() == b.isDownloaded()
-                && a.number == b.number && a.date == b.date && a.lastPageRead == b.lastPageRead
+                && a.number == b.number && a.date == b.date && a.lastPageRead == b.lastPageRead && a.pageCount == b.pageCount
                 && java.util.Objects.equals(a.title, b.title); }
     };
 }
-

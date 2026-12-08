@@ -35,7 +35,8 @@ public class SearchFragment extends Fragment {
         binding.searchRecycler.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         binding.searchRecycler.setAdapter(adapter);
 
-        boolean adult = AppPreferences.getInstance(requireContext()).isShow18Plus();
+        boolean adult = AppPreferences.getInstance(requireContext()).isShow18Plus()
+            && com.fountainpdl.comifountain.security.PinManager.galleriesVisible();
         binding.chipGallery.setVisibility(adult ? View.VISIBLE : View.GONE);
 
         binding.typeChips.setOnCheckedStateChangeListener((g, ids) -> {

@@ -38,6 +38,23 @@ public class LibraryFragment extends Fragment {
         setupToggles();
 
         setupTabs();
+        pinListener = () -> { if (binding == null) return; setupTabs(); updateLockButton(); };
+        com.fountainpdl.comifountain.security.PinManager.addListener(pinListener);
+        binding.unlockBtn.setOnClickListener(x -> com.fountainpdl.comifountain.security.PinDialog.show(
+            getParentFragmentManager(), com.fountainpdl.comifountain.security.PinDialog.Mode.VERIFY, "Unlock galleries",
+            new com.fountainpdl.comifountain.security.PinDialog.Callback() {
+                @Override public void onSuccess() { com.fountainpdl.comifountain.security.PinManager.unlock(); }
+            }));
+        updateLockButton();
+        setupCategories();
+        binding.filterBtn.setOnClickListener(x -> LibraryDisplaySheet.create(() -> {
+            if (binding == null) return;
+            isGrid = "grid".equals(prefs.getLibDisplay());
+            adapter.setUnreadOnly(prefs.isLibUnreadOnly());
+            applyLayout();
+            viewModel.setType(viewModel.getType());        // re-read the list so the new sort order applies
+        }).show(getChildFragmentManager(), "lib_display"));
+        adapter.setUnreadOnly(prefs.isLibUnreadOnly());
         binding.swipeRefresh.setOnRefreshListener(() ->
             new com.fountainpdl.comifountain.search.LibraryUpdater(requireContext(),
                     ((com.fountainpdl.comifountain.ComiFountainApp) requireActivity().getApplication()).getRepository())
@@ -64,7 +81,9 @@ public class LibraryFragment extends Fragment {
     }
 
     private void setupTabs() {
-        boolean adult = prefs.isShow18Plus();
+        boolean adult = prefs.isShow18Plus() && com.fountainpdl.comifountain.security.PinManager.galleriesVisible();
+        binding.libraryTabs.removeAllTabs();
+        binding.libraryTabs.clearOnTabSelectedListeners();
         java.util.List<String> types = new java.util.ArrayList<>();
         types.add(com.fountainpdl.comifountain.sources.ContentType.MANGA);
         if (adult) types.add(com.fountainpdl.comifountain.sources.ContentType.GALLERY);
@@ -130,7 +149,7 @@ public class LibraryFragment extends Fragment {
             .setTitle(manga.title)
             .setItems(new String[]{
                 "Remove from library", "Mark all read",
-                "Mark all unread", "Move to category"
+                "Mark all unread", "Categories…"
             }, (d, which) -> {
                 switch (which) {
                     case 0: viewModel.removeFromLibrary(manga.id); break;
@@ -145,7 +164,7 @@ public class LibraryFragment extends Fragment {
         viewModel.getCategories().observe(getViewLifecycleOwner(), cats -> {
             if (cats == null || cats.isEmpty()) {
                 com.fountainpdl.comifountain.ui.common.ToastManager
-                    .show(requireContext(), "No categories yet. Create one in Settings.");
+                    .show(requireContext(), "No categories yet. Create one in More → Categories.");
                 return;
             }
             String[] names = cats.stream()
@@ -170,5 +189,45 @@ public class LibraryFragment extends Fragment {
         });
     }
 
-    @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
+    private Runnable pinListener;
+    private String selectedCategory = "";
+
+    /** Category chips under the type tabs ("All" plus each category); hidden while there are none. */
+    private void setupCategories() {
+        viewModel.getCategories().observe(getViewLifecycleOwner(), cats -> {
+            if (binding == null) return;
+            binding.categoryChips.removeAllViews();
+            boolean any = cats != null && !cats.isEmpty();
+            binding.categoryScroll.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (!any) { selectedCategory = ""; adapter.setCategory(""); return; }
+            boolean found = selectedCategory.isEmpty();
+            addChip("All", "");
+            for (com.fountainpdl.comifountain.data.model.Category c : cats) {
+                addChip(c.name, c.name);
+                if (c.name.equals(selectedCategory)) found = true;
+            }
+            if (!found) { selectedCategory = ""; adapter.setCategory(""); }
+        });
+    }
+
+    private void addChip(String label, String value) {
+        com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(requireContext());
+        chip.setText(label);
+        chip.setCheckable(true);
+        chip.setId(View.generateViewId());
+        chip.setChecked(value.equals(selectedCategory));
+        chip.setOnClickListener(v -> { selectedCategory = value; adapter.setCategory(value); });
+        binding.categoryChips.addView(chip);
+    }
+
+    private void updateLockButton() {
+        if (binding == null) return;
+        boolean show = prefs.isShow18Plus() && com.fountainpdl.comifountain.security.PinManager.isLocked(requireContext());
+        binding.unlockBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    @Override public void onDestroyView() {
+        com.fountainpdl.comifountain.security.PinManager.removeListener(pinListener);
+        super.onDestroyView(); binding = null;
+    }
 }

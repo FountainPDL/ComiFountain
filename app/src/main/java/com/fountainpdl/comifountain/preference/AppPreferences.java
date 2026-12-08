@@ -71,6 +71,8 @@ public class AppPreferences {
     public String  getShiftColor2()     { return p.getString(KEY_SHIFT_COLOR2, "#e63946"); }
     public int     getShiftSpeed()      { return p.getInt(KEY_SHIFT_SPEED, 8); }
     public int     getShiftAngle()      { return p.getInt(KEY_SHIFT_ANGLE, 45); }
+    public boolean isLibUnreadOnly()    { return p.getBoolean("lib_unread_only", false); }
+    public void    setLibUnreadOnly(boolean v) { p.edit().putBoolean("lib_unread_only", v).apply(); }
     public boolean isIncognito()        { return p.getBoolean("incognito", false); }
     public void    setIncognito(boolean v) { p.edit().putBoolean("incognito", v).apply(); }
     public boolean isDownloadedOnly()   { return p.getBoolean("downloaded_only", false); }

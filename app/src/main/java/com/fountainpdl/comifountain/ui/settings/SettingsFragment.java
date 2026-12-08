@@ -17,6 +17,7 @@ public class SettingsFragment extends BaseSettingsSubFragment {
         SettingsKit.action(ctx, c, "Reader", "Reading mode, display, colour filter", R.drawable.ic_reader, x -> open(new SettingsReaderFragment(), "s_reader"));
         SettingsKit.action(ctx, c, "Downloads", "Quality, Wi-Fi only, auto-delete", R.drawable.ic_download, x -> open(new SettingsDownloadsFragment(), "s_downloads"));
         SettingsKit.action(ctx, c, "General", "Start screen, text size, navigation bar", R.drawable.ic_tune, x -> open(new SettingsGeneralFragment(), "s_general"));
+        SettingsKit.action(ctx, c, "Security and privacy", "PIN, hidden galleries", R.drawable.ic_lock, x -> open(new SettingsSecurityFragment(), "s_security"));
         SettingsKit.action(ctx, c, "Data and storage", "Backup, restore, cache", R.drawable.ic_storage, x -> open(new SettingsDataFragment(), "s_data"));
         SettingsKit.action(ctx, c, "About", "Version, credits, crash log", R.drawable.ic_info, x -> open(new SettingsAboutFragment(), "s_about"));
     }

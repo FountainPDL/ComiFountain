@@ -26,7 +26,11 @@ public class ReaderViewModel extends AndroidViewModel {
     private final ChapterResolver resolver;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private String chapterId;
+    private String mangaIdCur;
     private int generation = 0;
+    /** Page to resume at for the chapter that was just loaded (0 = start). Read once by the reader. */
+    private volatile int resumePage = 0;
+    public int takeResume() { int r = resumePage; resumePage = 0; return r; }
 
     public ReaderViewModel(@NonNull Application app) {
         super(app);
@@ -38,12 +42,14 @@ public class ReaderViewModel extends AndroidViewModel {
 
     public void load(String mangaId, String chapterId, String forcedSourceId) {
         this.chapterId = chapterId;
+        this.mangaIdCur = mangaId;
         final int gen = ++generation;
         loading.setValue(true);
         error.setValue(null);
         exec.execute(() -> {
             try {
                 Chapter ch = repo.getChapterBlocking(chapterId);
+                resumePage = ch != null && !ch.isRead ? Math.max(0, ch.lastPageRead) : 0;
                 chapter.postValue(ch);
                 if (chapterList.getValue() == null) chapterList.postValue(repo.getChaptersBlocking(mangaId));
                 ChapterResolver.Pages r = resolver.loadPages(mangaId, chapterId, forcedSourceId);
@@ -52,10 +58,9 @@ public class ReaderViewModel extends AndroidViewModel {
                 usedSourceId.postValue(r.sourceId);
                 pages.postValue(r.pages);
                 loading.postValue(false);
-                if (!com.fountainpdl.comifountain.preference.AppPreferences.getInstance(getApplication()).isIncognito()) {
-                    repo.markChapterRead(chapterId, mangaId);
+                // opening a chapter is NOT reading it: it is marked read only when its last page is reached
+                if (!com.fountainpdl.comifountain.preference.AppPreferences.getInstance(getApplication()).isIncognito())
                     repo.recordHistory(mangaId, chapterId);
-                }
             } catch (Exception e) {
                 if (gen != generation) return;
                 error.postValue("Failed to load pages: " + e.getMessage());
@@ -110,7 +115,16 @@ public class ReaderViewModel extends AndroidViewModel {
 
     public void updatePage(int index) {
         currentPage.setValue(index);
-        if (chapterId != null) repo.updateLastPageRead(chapterId, index);
+        if (chapterId == null) return;
+        if (com.fountainpdl.comifountain.preference.AppPreferences.getInstance(getApplication()).isIncognito()) return;
+        int total = getTotalPages();
+        if (total <= 0) return;
+        repo.updateProgress(chapterId, index, total);
+        if (index >= total - 1 && mangaIdCur != null) {
+            repo.markChapterRead(chapterId, mangaIdCur);
+            Chapter ch = chapter.getValue();
+            if (ch != null && chapterId.equals(ch.id)) com.fountainpdl.comifountain.track.TrackerStore.onChapterRead(getApplication(), mangaIdCur, ch.number);
+        }
     }
 
     public int getTotalPages() {

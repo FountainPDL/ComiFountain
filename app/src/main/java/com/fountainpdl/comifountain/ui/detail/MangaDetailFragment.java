@@ -365,12 +365,28 @@ public class MangaDetailFragment extends Fragment {
     private void continueReading() {
         Chapter target = null;
         // list is newest-first; the first unread from the oldest end is the "continue" chapter
-        for (int i = currentChapters.size() - 1; i >= 0; i--) {
+        for (int i = currentChapters.size() - 1; i >= 0; i--) {   // a chapter you started wins over untouched ones
+            Chapter c = currentChapters.get(i);
+            if (!c.isRead && c.lastPageRead > 0) { target = c; break; }
+        }
+        for (int i = currentChapters.size() - 1; target == null && i >= 0; i--) {
             if (!currentChapters.get(i).isRead) { target = currentChapters.get(i); break; }
         }
         if (target == null && !currentChapters.isEmpty()) target = currentChapters.get(0);
         if (target != null) openReader(target, vm.sourceFilter.getValue());
     }
+
+    private void refreshTrackLabel() {
+        if (binding == null) return;
+        com.fountainpdl.comifountain.track.TrackerStore.Entry e = com.fountainpdl.comifountain.track.TrackerStore.get(requireContext(), mangaId);
+        binding.trackBtn.setText(e == null ? "Track" : e.summary());
+        binding.trackBtn.setOnClickListener(v -> {
+            String t = binding.detailTitle.getText() == null ? "" : binding.detailTitle.getText().toString();
+            com.fountainpdl.comifountain.track.TrackDialog.show(requireContext(), mangaId, t, this::refreshTrackLabel);
+        });
+    }
+
+    @Override public void onResume() { super.onResume(); refreshTrackLabel(); }
 
     private void updateContinueLabel() {
         boolean any = false, all = !currentChapters.isEmpty();

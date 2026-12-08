@@ -30,8 +30,7 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
     public void setFullList(List<Manga> list) {
         fullList    = list != null ? new ArrayList<>(list) : new ArrayList<>();
         sortList(fullList);
-        displayList = new ArrayList<>(fullList);
-        notifyDataSetChanged();
+        rebuild();
     }
 
     private static void sortList(List<Manga> l) {
@@ -45,14 +44,22 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
 
     public void submitList(List<Manga> list) { setFullList(list); }
 
-    public void filter(String query) {
-        if (query == null || query.isEmpty()) {
-            displayList = new ArrayList<>(fullList);
-        } else {
-            String q = query.toLowerCase();
-            displayList = new ArrayList<>();
-            for (Manga m : fullList)
-                if (m.title != null && m.title.toLowerCase().contains(q)) displayList.add(m);
+    private String query = "", category = "";
+    private boolean unreadOnly = false;
+
+    public void filter(String q) { query = q == null ? "" : q; rebuild(); }
+    public void setCategory(String c) { category = c == null ? "" : c; rebuild(); }
+    public void setUnreadOnly(boolean b) { unreadOnly = b; rebuild(); }
+    public int shownCount() { return displayList.size(); }
+
+    private void rebuild() {
+        String q = query.toLowerCase();
+        displayList = new ArrayList<>();
+        for (Manga m : fullList) {
+            if (!q.isEmpty() && (m.title == null || !m.title.toLowerCase().contains(q))) continue;
+            if (!category.isEmpty() && (m.categories == null || !m.categories.contains(category))) continue;
+            if (unreadOnly && m.unreadCount <= 0) continue;
+            displayList.add(m);
         }
         notifyDataSetChanged();
     }
