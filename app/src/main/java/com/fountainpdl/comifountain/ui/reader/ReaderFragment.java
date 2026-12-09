@@ -259,11 +259,29 @@ public class ReaderFragment extends Fragment {
         preloadAhead(logical);
         vm.updatePage(logical);
         updatePageIndicator(logical + 1, pages.size());
+        if (!pages.isEmpty() && logical >= pages.size() - 1) offerNextChapter();
         if (!updatingUi) {
             updatingUi = true;
             binding.pageSlider.setValue(Math.min(logical, Math.max(1, pages.size() - 1)));
             updatingUi = false;
         }
+    }
+
+    private String offeredFor;
+
+    /** Last page reached: once per chapter, offer a one-tap jump to the next chapter. */
+    private void offerNextChapter() {
+        String cid = vm.getChapterId();
+        if (cid == null || cid.equals(offeredFor) || binding == null) return;
+        List<Chapter> list = vm.chapterList.getValue();
+        if (list == null) return;
+        int i = indexOfCurrent(list);
+        if (i <= 0) return;                       // newest-first list: index 0 is the latest chapter
+        offeredFor = cid;
+        Chapter next = list.get(i - 1);
+        com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), "Finished. Next: " + next.displayName(),
+            com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+            .setAction("Next chapter", v -> switchChapter(next, 0)).show();
     }
 
     /** A setting changed: re-apply everything in place (page, rotation lock and the open settings sheet are untouched). */

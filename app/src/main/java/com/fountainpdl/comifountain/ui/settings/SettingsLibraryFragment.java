@@ -33,10 +33,18 @@ public class SettingsLibraryFragment extends BaseSettingsSubFragment {
         SettingsKit.toggle(ctx, ch, "Oldest first", "Sort the chapter list from chapter 1 up", p.isChapterAscending(), p::setChapterAscending);
 
         LinearLayout upd = SettingsKit.section(ctx, c, "Updates");
-        SettingsKit.toggle(ctx, upd, "Auto-update library", "Check for new chapters when the app opens", p.isAutoUpdate(), p::setAutoUpdate);
+        SettingsKit.toggle(ctx, upd, "Auto-update library", "Check for new chapters in the background and notify you", p.isAutoUpdate(), v -> {
+            p.setAutoUpdate(v);
+            com.fountainpdl.comifountain.services.UpdateWorker.schedule(ctx);
+            if (v && android.os.Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 71);
+        });
         SettingsKit.choice(ctx, upd, "Update interval", new String[]{"6 hours", "12 hours", "24 hours", "48 hours"},
             new String[]{"6", "12", "24", "48"},
-            () -> String.valueOf(p.getUpdateInterval()), v -> p.setUpdateInterval(Integer.parseInt(v)), null);
+            () -> String.valueOf(p.getUpdateInterval()), v -> p.setUpdateInterval(Integer.parseInt(v)),
+            () -> com.fountainpdl.comifountain.services.UpdateWorker.schedule(ctx));
+        SettingsKit.toggle(ctx, upd, "Only on Wi-Fi", "Don't update over mobile data", p.isUpdateWifiOnly(), v -> { p.setUpdateWifiOnly(v); com.fountainpdl.comifountain.services.UpdateWorker.schedule(ctx); });
+        SettingsKit.toggle(ctx, upd, "Only while charging", "Wait until the phone is plugged in", p.isUpdateCharging(), v -> { p.setUpdateCharging(v); com.fountainpdl.comifountain.services.UpdateWorker.schedule(ctx); });
 
         LinearLayout content = SettingsKit.section(ctx, c, "Content");
         SettingsKit.toggle(ctx, content, "Show 18+ content", "Adult manga, galleries and sources", p.isShow18Plus(), p::setShow18Plus);

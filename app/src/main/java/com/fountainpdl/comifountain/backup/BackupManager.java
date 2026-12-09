@@ -51,6 +51,7 @@ public class BackupManager {
                     cats.add(co);
                 }
                 root.add("backupCategories", cats);
+                root.add("tracking", JsonParser.parseString(com.fountainpdl.comifountain.track.TrackerStore.exportAll(context)));
 
                 // Library manga + chapters
                 JsonArray mangaArray = new JsonArray();
@@ -100,6 +101,9 @@ public class BackupManager {
                 }
 
                 JsonObject root = JsonParser.parseString(sb.toString()).getAsJsonObject();
+
+                if (root.has("tracking") && root.get("tracking").isJsonObject())
+                    com.fountainpdl.comifountain.track.TrackerStore.importAll(context, root.get("tracking").toString());
 
                 // Restore categories
                 if (root.has("backupCategories")) {

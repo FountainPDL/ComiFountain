@@ -49,6 +49,29 @@ public final class TrackerStore {
         } catch (Exception ignored) { }
     }
 
+    /** All tracking entries as {mangaId: {status, score, read, started, finished}} JSON (for backups). */
+    public static String exportAll(Context c) {
+        JSONObject all = new JSONObject();
+        for (java.util.Map.Entry<String, ?> e : sp(c).getAll().entrySet()) {
+            try { if (e.getValue() instanceof String) all.put(e.getKey(), new JSONObject((String) e.getValue())); } catch (Exception ignored) { }
+        }
+        return all.toString();
+    }
+
+    /** Merges entries from a backup; entries already on this device win. */
+    public static void importAll(Context c, String json) {
+        try {
+            JSONObject all = new JSONObject(json);
+            SharedPreferences.Editor ed = sp(c).edit();
+            java.util.Iterator<String> it = all.keys();
+            while (it.hasNext()) {
+                String id = it.next();
+                if (!sp(c).contains(id)) ed.putString(id, all.getJSONObject(id).toString());
+            }
+            ed.apply();
+        } catch (Exception ignored) { }
+    }
+
     public static void remove(Context c, String mangaId) { sp(c).edit().remove(mangaId).apply(); }
 
     /** Called when a chapter is finished: moves a tracked title's progress forward (never backwards). */

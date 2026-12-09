@@ -74,6 +74,12 @@ public class AppPreferences {
     /** Library grid look: "compact" (title on cover), "comfortable" (title below) or "cover" (cover only). */
     public String  getLibStyle()        { return p.getString("lib_style", "compact"); }
     public void    setLibStyle(String v) { p.edit().putString("lib_style", v).apply(); }
+    public boolean isAutoDownloadNew()  { return p.getBoolean("auto_download_new", false); }
+    public void    setAutoDownloadNew(boolean v) { p.edit().putBoolean("auto_download_new", v).apply(); }
+    public boolean isUpdateWifiOnly()   { return p.getBoolean("update_wifi_only", true); }
+    public void    setUpdateWifiOnly(boolean v) { p.edit().putBoolean("update_wifi_only", v).apply(); }
+    public boolean isUpdateCharging()   { return p.getBoolean("update_charging", false); }
+    public void    setUpdateCharging(boolean v) { p.edit().putBoolean("update_charging", v).apply(); }
     public boolean isLibUnreadOnly()    { return p.getBoolean("lib_unread_only", false); }
     public void    setLibUnreadOnly(boolean v) { p.edit().putBoolean("lib_unread_only", v).apply(); }
     public boolean isIncognito()        { return p.getBoolean("incognito", false); }

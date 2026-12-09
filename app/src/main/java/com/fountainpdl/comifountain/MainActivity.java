@@ -79,23 +79,7 @@ public class MainActivity extends AppCompatActivity {
             int id = "updates".equals(start) ? R.id.nav_updates : "history".equals(start) ? R.id.nav_history
                    : ("sources".equals(start) || "search".equals(start)) ? R.id.nav_sources : R.id.nav_library;
             binding.bottomNav.setSelectedItemId(id);   // also shows the matching fragment
-            autoUpdateLibrary();
         }
-    }
-
-    /** At most every 6 hours, refresh all library titles in the background. */
-    private void autoUpdateLibrary() {
-        com.fountainpdl.comifountain.preference.AppPreferences prefs =
-            com.fountainpdl.comifountain.preference.AppPreferences.getInstance(this);
-        if (!prefs.isAutoUpdate()) return;
-        android.content.SharedPreferences sp = getSharedPreferences("cf_meta", MODE_PRIVATE);
-        long last = sp.getLong("last_library_update", 0);
-        if (System.currentTimeMillis() - last < prefs.getUpdateInterval() * 60L * 60 * 1000) return;
-        sp.edit().putLong("last_library_update", System.currentTimeMillis()).apply();
-        // run well after launch so start-up and the first screens stay fast
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() ->
-            new com.fountainpdl.comifountain.search.LibraryUpdater(this,
-                ((ComiFountainApp) getApplication()).getRepository()).run(null), 20_000);
     }
 
     private long lastBack = 0;

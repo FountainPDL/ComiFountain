@@ -16,6 +16,7 @@ public class SettingsDownloadsFragment extends BaseSettingsSubFragment {
             p::getDownloadQuality, p::setDownloadQuality, null);
         LinearLayout b = SettingsKit.section(ctx, c, "Behaviour");
         SettingsKit.toggle(ctx, b, "Delete after reading", "Remove a downloaded chapter once it is marked read", p.isAutoDeleteRead(), p::setAutoDeleteRead);
+        SettingsKit.toggle(ctx, b, "Download new chapters", "Automatically download chapters found by library updates", p.isAutoDownloadNew(), p::setAutoDownloadNew);
         SettingsKit.toggle(ctx, b, "Wi-Fi only", "Only download on unmetered connections", p.isWifiOnly(), p::setWifiOnly);
     }
 }

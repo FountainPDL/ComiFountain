@@ -40,7 +40,24 @@ public class ReaderViewModel extends AndroidViewModel {
 
     public String getChapterId() { return chapterId; }
 
+    private String finishedId;   // last chapter read to the end; its download is removed once the reader leaves it
+
+    /** "Delete after reading": removes the download of a finished chapter (never a bookmarked one). */
+    private void flushDelete() {
+        final String id = finishedId;
+        finishedId = null;
+        if (id == null) return;
+        final android.app.Application app = getApplication();
+        if (!com.fountainpdl.comifountain.preference.AppPreferences.getInstance(app).isAutoDeleteRead()) return;
+        new Thread(() -> {
+            Chapter c = repo.getChapterBlocking(id);
+            if (c != null && c.isDownloaded() && !c.bookmarked)
+                com.fountainpdl.comifountain.download.DownloadManager.getInstance(app).deleteDownload(c);
+        }, "delete-after-read").start();
+    }
+
     public void load(String mangaId, String chapterId, String forcedSourceId) {
+        if (finishedId != null && !finishedId.equals(chapterId)) flushDelete();
         this.chapterId = chapterId;
         this.mangaIdCur = mangaId;
         final int gen = ++generation;
@@ -122,6 +139,7 @@ public class ReaderViewModel extends AndroidViewModel {
         repo.updateProgress(chapterId, index, total);
         if (index >= total - 1 && mangaIdCur != null) {
             repo.markChapterRead(chapterId, mangaIdCur);
+            finishedId = chapterId;
             Chapter ch = chapter.getValue();
             if (ch != null && chapterId.equals(ch.id)) com.fountainpdl.comifountain.track.TrackerStore.onChapterRead(getApplication(), mangaIdCur, ch.number);
         }
@@ -132,5 +150,5 @@ public class ReaderViewModel extends AndroidViewModel {
         return p != null ? p.size() : 0;
     }
 
-    @Override protected void onCleared() { exec.shutdownNow(); }
+    @Override protected void onCleared() { flushDelete(); exec.shutdownNow(); }
 }

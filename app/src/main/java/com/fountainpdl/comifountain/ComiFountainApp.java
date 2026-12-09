@@ -21,6 +21,7 @@ public class ComiFountainApp extends Application {
         com.fountainpdl.comifountain.ui.common.ThemeHelper.applyNightMode(this);
         // Warm up DB on background thread so first query isn't cold
         new Thread(() -> AppDatabase.getInstance(this)).start();
+        com.fountainpdl.comifountain.services.UpdateWorker.schedule(this);
     }
 
     public static ComiFountainApp getInstance() { return instance; }
