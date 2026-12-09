@@ -243,8 +243,20 @@ public class ReaderFragment extends Fragment {
 
     // ── Shared ────────────────────────────────────────────────────────────────
 
+    /** Warms the disk cache with the next few pages so turning the page never waits on the network. */
+    private void preloadAhead(int logical) {
+        if (!isAdded()) return;
+        for (int i = logical + 1; i <= logical + 3 && i < pages.size(); i++) {
+            Page p = pages.get(i);
+            Object target = com.fountainpdl.comifountain.network.GlideManager.target(p.getLoadPath(), p.referer);
+            if (target == null || target instanceof java.io.File || target instanceof android.net.Uri) continue;   // already local
+            com.bumptech.glide.Glide.with(this).downloadOnly().load(target).preload();
+        }
+    }
+
     private void onLogicalPageChanged(int logical) {
         currentLogical = logical;
+        preloadAhead(logical);
         vm.updatePage(logical);
         updatePageIndicator(logical + 1, pages.size());
         if (!updatingUi) {

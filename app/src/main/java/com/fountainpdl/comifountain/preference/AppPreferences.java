@@ -71,6 +71,9 @@ public class AppPreferences {
     public String  getShiftColor2()     { return p.getString(KEY_SHIFT_COLOR2, "#e63946"); }
     public int     getShiftSpeed()      { return p.getInt(KEY_SHIFT_SPEED, 8); }
     public int     getShiftAngle()      { return p.getInt(KEY_SHIFT_ANGLE, 45); }
+    /** Library grid look: "compact" (title on cover), "comfortable" (title below) or "cover" (cover only). */
+    public String  getLibStyle()        { return p.getString("lib_style", "compact"); }
+    public void    setLibStyle(String v) { p.edit().putString("lib_style", v).apply(); }
     public boolean isLibUnreadOnly()    { return p.getBoolean("lib_unread_only", false); }
     public void    setLibUnreadOnly(boolean v) { p.edit().putBoolean("lib_unread_only", v).apply(); }
     public boolean isIncognito()        { return p.getBoolean("incognito", false); }

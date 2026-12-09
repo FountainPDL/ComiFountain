@@ -73,7 +73,11 @@ public class GlobalSearch {
                     List<Manga> found = null;
                     try {
                         // one slow site must never hold the whole search: hard 15 s limit per source
-                        found = askWithTimeout(s, q, page);
+                        found = cached(s.getId(), q, page);          // same query again within 10 minutes: no network
+                        if (found == null) {
+                            found = askWithTimeout(s, q, page);
+                            remember(s.getId(), q, page, found);
+                        }
                         HEALTH.remove(s.getId());
                     } catch (Throwable e) {          // Throwable on purpose: StackOverflow/OOM in a parser must not kill the app
                         failed.add(s.getName());
@@ -95,6 +99,25 @@ public class GlobalSearch {
             });
         }
     }
+
+    // ── answer cache: (source, query, page) -> results, 10 minutes, newest 150 entries ──
+    private static final long TTL_MS = 10 * 60 * 1000L;
+    private static class Cached { final long at = System.currentTimeMillis(); List<Manga> list; }
+    private static final Map<String, Cached> ANSWERS = Collections.synchronizedMap(new LinkedHashMap<String, Cached>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Cached> e) { return size() > 150; }
+    });
+    private static String cacheKey(String src, String q, int page) { return src + "|" + page + "|" + q; }
+    private static List<Manga> cached(String src, String q, int page) {
+        Cached c = ANSWERS.get(cacheKey(src, q, page));
+        if (c == null || System.currentTimeMillis() - c.at > TTL_MS) return null;
+        return c.list;
+    }
+    private static void remember(String src, String q, int page, List<Manga> list) {
+        if (list == null || list.isEmpty()) return;      // an empty answer may just be a hiccup: ask again next time
+        Cached c = new Cached(); c.list = new ArrayList<>(list);
+        ANSWERS.put(cacheKey(src, q, page), c);
+    }
+    public static void clearCache() { ANSWERS.clear(); }
 
     private static class Health { volatile int fails; volatile long lastFail; }
     private static final Map<String, Health> HEALTH = new ConcurrentHashMap<>();

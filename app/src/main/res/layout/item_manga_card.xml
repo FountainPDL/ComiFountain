@@ -28,14 +28,25 @@
                 android:maxLines="2" android:ellipsize="end"/>
         </LinearLayout>
 
-        <TextView android:id="@+id/manga_unread_badge"
+        <LinearLayout android:id="@+id/manga_badges"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:minWidth="22dp" android:minHeight="22dp" android:gravity="center"
-            android:layout_margin="6dp" android:paddingHorizontal="6dp"
-            android:background="@drawable/bg_badge_pill_accent"
-            android:textColor="?attr/colorOnPrimary" android:textSize="11sp" android:textStyle="bold"
-            android:visibility="gone"
-            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent"/>
+            android:layout_margin="6dp" android:orientation="horizontal"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent">
+            <TextView android:id="@+id/manga_unread_badge"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="22dp" android:minHeight="22dp" android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:background="@drawable/bg_badge_pill_accent"
+                android:textColor="?attr/colorOnPrimary" android:textSize="11sp" android:textStyle="bold"
+                android:visibility="gone"/>
+            <TextView android:id="@+id/manga_download_badge"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minWidth="22dp" android:minHeight="22dp" android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:background="@drawable/bg_badge_pill_secondary"
+                android:textColor="?attr/colorOnSecondaryContainer" android:textSize="11sp" android:textStyle="bold"
+                android:visibility="gone"/>
+        </LinearLayout>
 
         <TextView android:id="@+id/manga_source_badge"
             android:layout_width="wrap_content" android:layout_height="wrap_content"

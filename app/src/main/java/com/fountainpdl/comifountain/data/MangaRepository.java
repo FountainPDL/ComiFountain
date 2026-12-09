@@ -327,6 +327,7 @@ public class MangaRepository {
 
     // ── Categories ────────────────────────────────────────────────────────────
 
+    public LiveData<List<com.fountainpdl.comifountain.data.model.DownloadCount>> observeDownloadCounts() { return chapterDao.observeDownloadCounts(); }
     public LiveData<List<Category>> getCategories() { return categoryDao.getAll(); }
     public void addCategory(String name) {
         exec.execute(() -> {

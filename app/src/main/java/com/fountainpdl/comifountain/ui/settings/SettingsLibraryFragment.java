@@ -17,7 +17,8 @@ public class SettingsLibraryFragment extends BaseSettingsSubFragment {
             new String[]{"recent", "title", "unread", "added"}, p::getLibSort, p::setLibSort, null);
         SettingsKit.choice(ctx, display, "Grid columns", new String[]{"2", "3", "4", "5", "6"}, new String[]{"2", "3", "4", "5", "6"},
             () -> String.valueOf(p.getLibraryCols()), v -> p.setLibraryCols(Integer.parseInt(v)), null);
-        SettingsKit.toggle(ctx, display, "Compact cards", null, p.isLibCompact(), p::setLibCompact);
+        SettingsKit.choice(ctx, display, "Grid style", new String[]{"Compact (title on cover)", "Comfortable (title below)", "Cover only"},
+            new String[]{"compact", "comfortable", "cover"}, p::getLibStyle, p::setLibStyle, null);
         SettingsKit.toggle(ctx, display, "Unread badge", null, p.isShowUnread(), p::setShowUnread);
         SettingsKit.toggle(ctx, display, "Downloaded badge", null, p.isShowDownloaded(), p::setShowDownloaded);
 

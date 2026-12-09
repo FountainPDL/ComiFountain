@@ -56,7 +56,10 @@ public class LibraryDisplaySheet extends BottomSheetDialogFragment {
         } else {
             SettingsKit.choice(c, body, "Display", new String[]{"Grid", "List"}, new String[]{"grid", "list"}, p::getLibDisplay, p::setLibDisplay, fire);
             SettingsKit.slider(c, body, "Columns (grid)", 2, 6, 1, p::getLibraryCols, v -> { p.setLibraryCols(v); fire.run(); }, "");
-            SettingsKit.toggle(c, body, "Compact grid", "Smaller covers, title on the cover", p.isLibCompact(), v -> { p.setLibCompact(v); fire.run(); });
+            SettingsKit.choice(c, body, "Grid style", new String[]{"Compact (title on cover)", "Comfortable (title below)", "Cover only"},
+                new String[]{"compact", "comfortable", "cover"}, p::getLibStyle, p::setLibStyle, fire);
+            SettingsKit.toggle(c, body, "Unread badge", null, p.isShowUnread(), v -> { p.setShowUnread(v); fire.run(); });
+            SettingsKit.toggle(c, body, "Downloaded badge", "Number of downloaded chapters", p.isShowDownloaded(), v -> { p.setShowDownloaded(v); fire.run(); });
         }
     }
 }

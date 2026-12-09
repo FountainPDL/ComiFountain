@@ -47,6 +47,11 @@ public class LibraryFragment extends Fragment {
             }));
         updateLockButton();
         setupCategories();
+        com.fountainpdl.comifountain.ComiFountainApp.getInstance().getRepository().observeDownloadCounts().observe(getViewLifecycleOwner(), counts -> {
+            java.util.Map<String, Integer> map = new java.util.HashMap<>();
+            if (counts != null) for (com.fountainpdl.comifountain.data.model.DownloadCount d : counts) map.put(d.mangaId, d.n);
+            adapter.setDownloadCounts(map);
+        });
         binding.filterBtn.setOnClickListener(x -> LibraryDisplaySheet.create(() -> {
             if (binding == null) return;
             isGrid = "grid".equals(prefs.getLibDisplay());
@@ -119,7 +124,7 @@ public class LibraryFragment extends Fragment {
         } else {
             binding.libraryRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         }
-        adapter.setDisplayMode(isGrid, prefs.isLibCompact());
+        adapter.setDisplayMode(isGrid, prefs.getLibStyle());
     }
 
     private void setupToggles() {

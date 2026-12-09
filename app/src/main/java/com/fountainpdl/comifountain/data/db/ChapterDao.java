@@ -91,4 +91,7 @@ public interface ChapterDao {
     List<String> downloadPaths(String type);
     @Query("SELECT date FROM chapters WHERE manga_id = :mangaId AND date > 0 ORDER BY date DESC LIMIT 8")
     List<Long> recentDates(String mangaId);
+
+    @Query("SELECT manga_id, COUNT(*) AS n FROM chapters WHERE downloaded_date > 0 GROUP BY manga_id")
+    LiveData<List<com.fountainpdl.comifountain.data.model.DownloadCount>> observeDownloadCounts();
 }

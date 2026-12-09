@@ -17,6 +17,8 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
     }
 
     private static final int VIEW_GRID    = 0;
+    private static final int VIEW_COMFORT = 3;
+    private static final int VIEW_COVER   = 4;
     private static final int VIEW_LIST    = 1;
     private static final int VIEW_COMPACT = 2;
 
@@ -64,8 +66,16 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
         notifyDataSetChanged();
     }
 
-    public void setDisplayMode(boolean grid, boolean compact) {
-        viewType = compact ? VIEW_COMPACT : grid ? VIEW_GRID : VIEW_LIST;
+    private Map<String, Integer> downloadCounts = new HashMap<>();
+
+    public void setDownloadCounts(Map<String, Integer> counts) {
+        downloadCounts = counts == null ? new HashMap<>() : counts;
+        notifyDataSetChanged();
+    }
+
+    /** @param style "compact" | "comfortable" | "cover" (grid only; the list layout ignores it) */
+    public void setDisplayMode(boolean grid, String style) {
+        viewType = !grid ? VIEW_LIST : "comfortable".equals(style) ? VIEW_COMFORT : "cover".equals(style) ? VIEW_COVER : VIEW_GRID;
         notifyDataSetChanged();
     }
 
@@ -76,7 +86,8 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
     public VH onCreateViewHolder(@NonNull ViewGroup p, int type) {
         int layout = type == VIEW_LIST    ? R.layout.item_manga_list
                    : type == VIEW_COMPACT ? R.layout.item_manga_compact
-                   :                        R.layout.item_manga_card;
+                   : type == VIEW_COMFORT ? R.layout.item_manga_comfortable
+                   :                        R.layout.item_manga_card;       // compact + cover-only
         return new VH(LayoutInflater.from(p.getContext()).inflate(layout, p, false));
     }
 
@@ -91,11 +102,17 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
             h.badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             if (showBadge) h.badge.setText(String.valueOf(m.unreadCount));
         }
-        if (h.itemView instanceof com.google.android.material.card.MaterialCardView) {
-            com.fountainpdl.comifountain.preference.AppPreferences ap = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext());
-            ((com.google.android.material.card.MaterialCardView) h.itemView).setRadius(ap.getCoverRadius() * h.itemView.getResources().getDisplayMetrics().density);
-            View bar = h.itemView.findViewById(R.id.manga_title_bar);
-            if (bar != null) bar.setVisibility(ap.isTitleOverlay() ? View.VISIBLE : View.GONE);
+        com.fountainpdl.comifountain.preference.AppPreferences ap = com.fountainpdl.comifountain.preference.AppPreferences.getInstance(h.itemView.getContext());
+        View card = h.itemView instanceof com.google.android.material.card.MaterialCardView ? h.itemView : h.itemView.findViewById(R.id.manga_cover_card);
+        if (card instanceof com.google.android.material.card.MaterialCardView)
+            ((com.google.android.material.card.MaterialCardView) card).setRadius(ap.getCoverRadius() * h.itemView.getResources().getDisplayMetrics().density);
+        View bar = h.itemView.findViewById(R.id.manga_title_bar);
+        if (bar != null) bar.setVisibility(getItemViewType(pos) == VIEW_COVER || !ap.isTitleOverlay() ? View.GONE : View.VISIBLE);
+        if (h.dlBadge != null) {
+            Integer n = downloadCounts.get(m.id);
+            boolean show = n != null && n > 0 && ap.isShowDownloaded();
+            h.dlBadge.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) h.dlBadge.setText(String.valueOf(n));
         }
         if (h.cover != null)
             GlideManager.loadCover(h.cover.getContext(), m.cover, h.cover);
@@ -105,12 +122,13 @@ public class MangaGridAdapter extends RecyclerView.Adapter<MangaGridAdapter.VH> 
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        ImageView cover; TextView title, badge, sourceName, status;
+        ImageView cover; TextView title, badge, dlBadge, sourceName, status;
         VH(View v) {
             super(v);
             cover      = v.findViewById(R.id.manga_cover);
             title      = v.findViewById(R.id.manga_title);
             badge      = v.findViewById(R.id.manga_unread_badge);
+            dlBadge    = v.findViewById(R.id.manga_download_badge);
             sourceName = v.findViewById(R.id.manga_source);
             status     = v.findViewById(R.id.manga_status);
         }
